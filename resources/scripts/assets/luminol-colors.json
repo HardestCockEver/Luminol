@@ -1,0 +1,25 @@
+{
+    "accent": {
+        "50": "#eef7ff",
+        "100": "#d9edff",
+        "200": "#bcdfff",
+        "300": "#8ecbff",
+        "400": "#59b0ff",
+        "500": "#3399ff",
+        "600": "#1a7cf0",
+        "700": "#1463d8",
+        "800": "#1750ae",
+        "900": "#194689",
+        "950": "#0b1a33"
+    },
+    "background": "#0a0f1a",
+    "container": "#111827",
+    "elevated": "#172033",
+    "control": "#0d1422",
+    "hover": "#1d2940",
+    "border": "#243149",
+    "text": "#e8eefc",
+    "textSecondary": "#9fb0cc",
+    "textMuted": "#7486a6",
+    "onPrimary": "#06101f"
+}

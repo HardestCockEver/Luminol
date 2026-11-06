@@ -1,0 +1,64 @@
+<?php
+
+namespace Pterodactyl\Notifications;
+
+use Pterodactyl\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Notification;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+
+class AccountCreated extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    /**
+     * Create a new notification instance.
+     */
+    public function __construct(public User $user, public ?string $token = null)
+    {
+    }
+
+    /**
+     * Get the notification's delivery channels.
+     */
+    public function via(): array
+    {
+        return ['mail'];
+    }
+
+    /**
+     * Get the mail representation of the notification.
+     */
+    public function toMail(): MailMessage
+    {
+        $message = (new MailMessage())
+            ->greeting('Hello ' . $this->user->name . '!')
+            ->line('You are receiving this email because an account has been created for you on ' . config('app.name') . '.')
+            ->line('Username: ' . $this->user->username)
+            ->line('Email: ' . $this->user->email);
+
+        if (!is_null($this->token)) {
+            $verificationCode = str_pad(
+                (string) (hexdec(substr(hash('sha256', $this->token), 0, 8)) % 1000000),
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
+            $resetUrl = url(
+                '/auth/password/reset/' .
+                    $this->token .
+                    '?email=' .
+                    urlencode($this->user->email) .
+                    '#verification-code=' .
+                    $verificationCode
+            );
+
+            return $message
+                ->line('Your 6-digit verification code is: ' . $verificationCode)
+                ->action('Setup Your Account', $resetUrl);
+        }
+
+        return $message;
+    }
+}
