@@ -1,11 +1,44 @@
-import tw from 'twin.macro';
-import { LuminolFontAwesomeIcon } from '@/components/elements/Icon';
-import { faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import React, { useState } from 'react';
+import styled from 'styled-components/macro';
+import { Trash2 } from 'lucide';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import { useFlashKey } from '@/plugins/useFlash';
 import { deleteSSHKey, useSSHKeys } from '@/api/account/ssh-keys';
 import { Dialog } from '@/components/elements/dialog';
 import Code from '@/components/elements/Code';
+
+const DeleteButton = styled.button`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--luminol-text-muted, #a3a3a3);
+    font-family: inherit;
+    background: var(--luminol-surface, #202020);
+    border: 1px solid var(--luminol-border-subtle, #383838);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+
+    &:hover {
+        color: var(--luminol-danger-text, #fca5a5);
+        background: var(--luminol-danger-bg, #292929);
+        border-color: var(--luminol-danger-border, #713f3f);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--luminol-primary);
+        outline-offset: 2px;
+    }
+`;
+
+const KeyName = styled(Code)`
+    white-space: normal;
+    overflow-wrap: anywhere;
+`;
 
 export default ({ name, fingerprint }: { name: string; fingerprint: string }) => {
     const { clearAndAddHttpError } = useFlashKey('account');
@@ -33,14 +66,18 @@ export default ({ name, fingerprint }: { name: string; fingerprint: string }) =>
                 onConfirmed={onClick}
                 onClose={() => setVisible(false)}
             >
-                Removing the <Code>{name}</Code> SSH key will invalidate its usage across the Panel.
+                Removing the <KeyName>{name}</KeyName> SSH key will invalidate its usage across the Panel.
             </Dialog.Confirm>
-            <button css={tw`ml-4 p-2 text-sm`} onClick={() => setVisible(true)}>
-                <LuminolFontAwesomeIcon
-                    icon={faTrashAlt}
-                    css={tw`text-neutral-400 hover:text-red-400 transition-colors duration-150`}
-                />
-            </button>
+            <DeleteButton
+                type={'button'}
+                aria-label={`Delete SSH key ${name}`}
+                title={`Delete SSH key ${name}`}
+                onClick={() => setVisible(true)}
+            >
+                <span aria-hidden={'true'}>
+                    <LuminolIcon icon={Trash2} size={15} reducedMotion={'always'} />
+                </span>
+            </DeleteButton>
         </>
     );
 };

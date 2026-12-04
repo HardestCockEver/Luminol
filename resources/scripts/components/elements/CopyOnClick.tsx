@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import Fade from '@/components/elements/Fade';
-import Portal from '@/components/elements/Portal';
 import copy from 'copy-to-clipboard';
 import classNames from 'classnames';
+import { CopyToast } from '@/components/elements/SensitiveIp';
 
 interface CopyOnClickProps {
     text: string | number | null | undefined;
@@ -12,18 +11,19 @@ interface CopyOnClickProps {
 
 const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickProps) => {
     const [copied, setCopied] = useState(false);
+    const [copySeq, setCopySeq] = useState(0);
 
     useEffect(() => {
-        if (!copied) return;
+        if (!copied) return undefined;
 
-        const timeout = setTimeout(() => {
+        const timeout = window.setTimeout(() => {
             setCopied(false);
-        }, 2500);
+        }, 2000);
 
         return () => {
-            clearTimeout(timeout);
+            window.clearTimeout(timeout);
         };
-    }, [copied]);
+    }, [copied, copySeq]);
 
     if (!React.isValidElement(children)) {
         throw new Error('Component passed to <CopyOnClick/> must be a valid React element.');
@@ -37,29 +37,18 @@ const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickP
               onClick: (e: React.MouseEvent<HTMLElement>) => {
                   copy(String(text));
                   setCopied(true);
+                  setCopySeq((n) => n + 1);
                   if (typeof children.props.onClick === 'function') {
                       children.props.onClick(e);
                   }
               },
           });
 
+    const message = showInNotification ? `Copied "${String(text)}" to clipboard.` : 'Copied text to clipboard.';
+
     return (
         <>
-            {copied && (
-                <Portal>
-                    <Fade in appear timeout={250} key={copied ? 'visible' : 'invisible'}>
-                        <div className={'fixed z-50 bottom-0 right-0 m-4'}>
-                            <div className={'rounded-md py-3 px-4 text-gray-200 bg-neutral-600/95 shadow'}>
-                                <p>
-                                    {showInNotification
-                                        ? `Copied "${String(text)}" to clipboard.`
-                                        : 'Copied text to clipboard.'}
-                                </p>
-                            </div>
-                        </div>
-                    </Fade>
-                </Portal>
-            )}
+            <CopyToast visible={copied} message={message} />
             {child}
         </>
     );

@@ -19,6 +19,10 @@ use Pterodactyl\Http\Middleware\Api\Client\Server\AuthenticateServerAccess;
 */
 Route::get('/', [Client\ClientController::class, 'index'])->name('api:client.index');
 Route::get('/permissions', [Client\ClientController::class, 'permissions']);
+Route::post('/ai/chat', [Client\AiAssistantController::class, 'chat'])
+    ->withoutMiddleware(RequireTwoFactorAuthentication::class)
+    ->middleware('throttle:30,1')
+    ->name('api:client.ai.chat');
 
 Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
     Route::prefix('/')->withoutMiddleware(RequireTwoFactorAuthentication::class)->group(function () {
@@ -26,6 +30,14 @@ Route::prefix('/account')->middleware(AccountSubject::class)->group(function () 
         Route::get('/two-factor', [Client\TwoFactorController::class, 'index']);
         Route::post('/two-factor', [Client\TwoFactorController::class, 'store']);
         Route::post('/two-factor/disable', [Client\TwoFactorController::class, 'delete']);
+
+        Route::prefix('/passkeys')->group(function () {
+            Route::get('/', [Client\PasskeyController::class, 'index']);
+            Route::post('/options', [Client\PasskeyController::class, 'options']);
+            Route::post('/', [Client\PasskeyController::class, 'store']);
+            Route::post('/remove', [Client\PasskeyController::class, 'delete']);
+            Route::delete('/{passkeyId}', [Client\PasskeyController::class, 'delete'])->whereNumber('passkeyId');
+        });
     });
 
     Route::put('/email', [Client\AccountController::class, 'updateEmail'])
@@ -131,6 +143,8 @@ Route::group([
 
     Route::group(['prefix' => '/backups'], function () {
         Route::get('/', [Client\Servers\BackupController::class, 'index']);
+        Route::get('/system', [Client\Servers\BackupController::class, 'systemIndex']);
+        Route::post('/system', [Client\Servers\BackupController::class, 'storeSystem']);
         Route::post('/', [Client\Servers\BackupController::class, 'store']);
         Route::get('/{backup}', [Client\Servers\BackupController::class, 'view']);
         Route::get('/{backup}/download', [Client\Servers\BackupController::class, 'download']);

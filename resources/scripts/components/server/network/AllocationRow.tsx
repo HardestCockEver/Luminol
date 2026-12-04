@@ -14,7 +14,7 @@ import { debounce } from 'debounce';
 import setServerAllocationNotes from '@/api/server/network/setServerAllocationNotes';
 import { useFlashKey } from '@/plugins/useFlash';
 import { ServerContext } from '@/state/server';
-import CopyOnClick from '@/components/elements/CopyOnClick';
+import SensitiveIp from '@/components/elements/SensitiveIp';
 import DeleteAllocationButton from '@/components/server/network/DeleteAllocationButton';
 import setPrimaryServerAllocation from '@/api/server/network/setPrimaryServerAllocation';
 import getServerAllocations from '@/api/swr/getServerAllocations';
@@ -65,17 +65,15 @@ const AllocationRow = ({ allocation }: Props) => {
                 <div className={'pl-4 pr-6 text-neutral-400'}>
                     <LuminolFontAwesomeIcon icon={faNetworkWired} />
                 </div>
-                <div className={'mr-4 flex-1 md:w-40'}>
+                <div className={'mr-4 flex-1 md:w-44 min-w-0'}>
                     {allocation.alias ? (
-                        <CopyOnClick text={allocation.alias}>
-                            <Code dark className={'w-40 truncate'}>
-                                {allocation.alias}
-                            </Code>
-                        </CopyOnClick>
+                        <Code dark className={'inline-block max-w-full px-2.5'}>
+                            <SensitiveIp value={allocation.alias} />
+                        </Code>
                     ) : (
-                        <CopyOnClick text={ip(allocation.ip)}>
-                            <Code dark>{ip(allocation.ip)}</Code>
-                        </CopyOnClick>
+                        <Code dark className={'inline-block px-2.5'}>
+                            <SensitiveIp value={ip(allocation.ip)} />
+                        </Code>
                     )}
                     <Label>{allocation.alias ? 'Hostname' : 'IP Address'}</Label>
                 </div>

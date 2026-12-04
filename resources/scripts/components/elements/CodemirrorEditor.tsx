@@ -3,6 +3,7 @@ import CodeMirror from 'codemirror';
 import styled from 'styled-components/macro';
 import tw from 'twin.macro';
 import modes from '@/modes';
+import { useLuminolPreferences } from '@/components/luminol/LuminolPreferences';
 
 require('codemirror/lib/codemirror.css');
 require('codemirror/theme/ayu-mirage.css');
@@ -89,11 +90,37 @@ const EditorContainer = styled.div`
     }
 
     .CodeMirror {
-        font-size: 12px;
-        line-height: 1.375rem;
+        font-family: var(
+            --luminol-code-font,
+            ui-monospace,
+            SFMono-Regular,
+            Menlo,
+            Monaco,
+            Consolas,
+            monospace
+        ) !important;
+        font-size: var(--luminol-code-font-size, 13px);
+        line-height: 1.5;
+    }
+
+    .CodeMirror pre.CodeMirror-line,
+    .CodeMirror pre.CodeMirror-line-like {
+        font-family: inherit !important;
+    }
+
+    .CodeMirror.cm-s-default {
+        border: 1px solid var(--luminol-border, #dcdce2);
+        background: #ffffff;
+        color: #18181b;
+    }
+
+    .CodeMirror.cm-s-default .CodeMirror-gutters {
+        background: #f6f6f9;
+        border-right: 1px solid var(--luminol-border-subtle, #e4e4ea);
     }
 
     .CodeMirror-linenumber {
+        font-family: inherit !important;
         padding: 1px 12px 0 12px !important;
     }
 
@@ -155,18 +182,19 @@ export default ({
     onContentChanged,
 }: Props) => {
     const [editor, setEditor] = useState<CodeMirror.Editor>();
+    const { preferences, resolvedTheme } = useLuminolPreferences();
 
     const ref = useCallback((node) => {
         if (!node) return;
 
         const e = CodeMirror.fromTextArea(node, {
             mode: 'text/plain',
-            theme: 'ayu-mirage',
+            theme: resolvedTheme === 'light' ? 'default' : 'ayu-mirage',
             indentUnit: 4,
             smartIndent: true,
             tabSize: 4,
             indentWithTabs: false,
-            lineWrapping: true,
+            lineWrapping: preferences.editorLineWrap,
             lineNumbers: true,
             foldGutter: true,
             fixedGutter: true,
@@ -199,6 +227,16 @@ export default ({
     useEffect(() => {
         editor && editor.setOption('mode', mode);
     }, [editor, mode]);
+
+    useEffect(() => {
+        if (!editor) return;
+        editor.setOption('theme', resolvedTheme === 'light' ? 'default' : 'ayu-mirage');
+        editor.setOption('lineWrapping', preferences.editorLineWrap);
+        const frame = window.requestAnimationFrame(() => {
+            editor.refresh();
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [editor, resolvedTheme, preferences.editorFont, preferences.editorFontSize, preferences.editorLineWrap]);
 
     useEffect(() => {
         if (editor) {

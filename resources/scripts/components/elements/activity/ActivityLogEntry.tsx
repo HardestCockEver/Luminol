@@ -10,6 +10,7 @@ import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import classNames from 'classnames';
 import style from './style.module.css';
 import Avatar from '@/components/Avatar';
+import SensitiveIp from '@/components/elements/SensitiveIp';
 import useLocationHash from '@/plugins/useLocationHash';
 import { getObjectKeys, isObject } from '@/lib/objects';
 
@@ -60,7 +61,8 @@ export default ({ activity, children }: Props) => {
                         <span className={'text-gray-400'}>&nbsp;&mdash;&nbsp;</span>
                         <Link
                             to={`#${pathTo({ event: activity.event })}`}
-                            className={'transition-colors duration-75 active:text-cyan-400 hover:text-cyan-400'}
+                            className={'transition-colors duration-75 text-gray-50 hover:opacity-80'}
+                            style={{ color: 'inherit' }}
                         >
                             {activity.event}
                         </Link>
@@ -81,11 +83,13 @@ export default ({ activity, children }: Props) => {
                     <p className={style.description}>
                         <Translate ns={'activity'} values={properties} i18nKey={activity.event.replace(':', '.')} />
                     </p>
-                    <div className={'mt-1 flex items-center text-sm'}>
+                    <div className={'mt-1 flex items-center text-sm text-gray-400'}>
                         {activity.ip && (
-                            <span>
-                                {activity.ip}
-                                <span className={'text-gray-400'}>&nbsp;|&nbsp;</span>
+                            <span className={'inline-flex items-center'}>
+                                <SensitiveIp value={activity.ip} />
+                                <span className={'mx-2 text-neutral-500 select-none'} aria-hidden={'true'}>
+                                    &bull;
+                                </span>
                             </span>
                         )}
                         <Tooltip placement={'right'} content={format(activity.timestamp, 'MMM do, yyyy H:mm:ss')}>

@@ -24,7 +24,7 @@ const ContentBox = ({ title, borderColor, showFlashes, showLoadingOverlay, child
         )}
         <Card
             className={'luminol-content-box'}
-            styles={{ body: { position: 'relative', padding: 20 } }}
+            styles={{ body: { position: 'relative', padding: 16 } }}
             style={borderColor ? { borderTop: `4px solid ${borderColor}` } : undefined}
         >
             <SpinnerOverlay visible={showLoadingOverlay || false} />

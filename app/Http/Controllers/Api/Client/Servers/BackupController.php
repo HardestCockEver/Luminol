@@ -2,6 +2,7 @@
 
 namespace Pterodactyl\Http\Controllers\Api\Client\Servers;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Pterodactyl\Models\Backup;
 use Pterodactyl\Models\Server;
@@ -15,8 +16,10 @@ use Pterodactyl\Repositories\Eloquent\BackupRepository;
 use Pterodactyl\Services\Backups\InitiateBackupService;
 use Pterodactyl\Repositories\Wings\DaemonBackupRepository;
 use Pterodactyl\Transformers\Api\Client\BackupTransformer;
+use Pterodactyl\Services\Backups\InitiateSystemBackupService;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Backups\StoreBackupRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Backups\RestoreBackupRequest;
 
@@ -29,6 +32,7 @@ class BackupController extends ClientApiController
         private DaemonBackupRepository $daemonRepository,
         private DeleteBackupService $deleteBackupService,
         private InitiateBackupService $initiateBackupService,
+        private InitiateSystemBackupService $initiateSystemBackupService,
         private DownloadLinkService $downloadLinkService,
         private BackupRepository $repository,
     ) {
@@ -49,11 +53,104 @@ class BackupController extends ClientApiController
 
         $limit = min($request->query('per_page') ?? 20, 50);
 
-        return $this->fractal->collection($server->backups()->paginate($limit))
+        return $this->fractal->collection(
+            $server->backups()->where('is_system', false)->latest()->paginate($limit)
+        )
             ->transformWith($this->getTransformer(BackupTransformer::class))
             ->addMeta([
                 'backup_count' => $this->repository->getNonFailedBackups($server)->count(),
             ])
+            ->toArray();
+    }
+
+    /**
+     * Returns automatic 5-hour S3 System Backups for the server.
+     *
+     * @throws AuthorizationException
+     */
+    public function systemIndex(Request $request, Server $server): array
+    {
+        if (!$request->user()->can(Permission::ACTION_BACKUP_READ, $server)) {
+            throw new AuthorizationException();
+        }
+
+        $intervalHours = max(1, (int) config('backups.system_backup.interval_hours', 5));
+        $maxPerServer = max(1, (int) config('backups.system_backup.max_per_server', 6));
+
+        $items = $server->backups()
+            ->where('is_system', true)
+            ->latest()
+            ->limit(20)
+            ->get();
+
+        /** @var Backup|null $latestAny */
+        $latestAny = $items->first();
+        $cooldownCutoff = CarbonImmutable::now()->subMinutes(30);
+        $cooldownUntil = ($latestAny && $latestAny->created_at->gt($cooldownCutoff))
+            ? $latestAny->created_at->addMinutes(30)->toAtomString()
+            : null;
+
+        /** @var Backup|null $latestSuccess */
+        $latestSuccess = $items->first(fn (Backup $b) => $b->is_successful && !is_null($b->completed_at));
+        $nextBackupAt = $latestSuccess
+            ? $latestSuccess->created_at->addHours($intervalHours)->toAtomString()
+            : CarbonImmutable::now()->toAtomString();
+
+        return $this->fractal->collection($items)
+            ->transformWith($this->getTransformer(BackupTransformer::class))
+            ->addMeta([
+                'system_backup' => [
+                    'enabled' => (bool) config('backups.system_backup.enabled', true),
+                    'interval_hours' => $intervalHours,
+                    'max_per_server' => $maxPerServer,
+                    'last_backup_at' => $latestSuccess ? $latestSuccess->created_at->toAtomString() : null,
+                    'next_backup_at' => $nextBackupAt,
+                    'cooldown_until' => $cooldownUntil,
+                    'can_trigger' => (bool) ($request->user()->root_admin || $request->user()->can(Permission::ACTION_BACKUP_CREATE, $server)),
+                ],
+            ])
+            ->toArray();
+    }
+
+    /**
+     * Triggers an immediate System Backup snapshot (30-minute cooldown).
+     *
+     * @throws \Throwable
+     */
+    public function storeSystem(Request $request, Server $server): array
+    {
+        $user = $request->user();
+        if (!$user->root_admin && !$user->can(Permission::ACTION_BACKUP_CREATE, $server)) {
+            throw new AuthorizationException();
+        }
+
+        /** @var Backup|null $recent */
+        $recent = $server->backups()
+            ->where('is_system', true)
+            ->where('created_at', '>', CarbonImmutable::now()->subMinutes(30))
+            ->latest()
+            ->first();
+
+        if ($recent) {
+            $unlocksAt = $recent->created_at->addMinutes(30);
+            $remainingSeconds = max(1, CarbonImmutable::now()->diffInSeconds($unlocksAt, false));
+            $remainingMinutes = (int) ceil($remainingSeconds / 60);
+
+            throw new TooManyRequestsHttpException(
+                $remainingSeconds,
+                sprintf('Snapshot Now has a 30-minute cooldown. Please wait %d minute(s) before trying again.', $remainingMinutes)
+            );
+        }
+
+        $backup = $this->initiateSystemBackupService->handle($server, $request->input('name'));
+
+        Activity::event('server:backup.start')
+            ->subject($backup)
+            ->property(['name' => $backup->name, 'system' => true])
+            ->log();
+
+        return $this->fractal->item($backup)
+            ->transformWith($this->getTransformer(BackupTransformer::class))
             ->toArray();
     }
 
@@ -107,6 +204,10 @@ class BackupController extends ClientApiController
             throw new AuthorizationException();
         }
 
+        if ($backup->is_system && !$request->user()->root_admin) {
+            throw new AuthorizationException('System backups can only be locked or unlocked by an administrator.');
+        }
+
         $action = $backup->is_locked ? 'server:backup.unlock' : 'server:backup.lock';
 
         $backup->update(['is_locked' => !$backup->is_locked]);
@@ -144,6 +245,10 @@ class BackupController extends ClientApiController
     {
         if (!$request->user()->can(Permission::ACTION_BACKUP_DELETE, $server)) {
             throw new AuthorizationException();
+        }
+
+        if ($backup->is_system && !$request->user()->root_admin) {
+            throw new AuthorizationException('System backups are managed automatically and can only be deleted by an administrator.');
         }
 
         $this->deleteBackupService->handle($backup);

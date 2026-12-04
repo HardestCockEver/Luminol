@@ -86,18 +86,27 @@ const StartupContainer = () => {
         <ServerContentBlock title={'Startup Settings'} showFlashKey={'startup:image'}>
             <div css={tw`md:flex`}>
                 <TitledGreyBox title={'Startup Command'} css={tw`flex-1`}>
-                    <div css={tw`px-1 py-2`}>
-                        <p css={tw`font-mono bg-neutral-900 rounded py-2 px-4`}>{data.invocation}</p>
+                    <div css={tw`px-1 py-1`}>
+                        <p
+                            css={tw`font-mono text-sm rounded-md py-2.5 px-3.5 break-all`}
+                            style={{
+                                background: 'var(--luminol-hover, #141414)',
+                                border: '1px solid var(--luminol-border-subtle, #262626)',
+                                color: 'var(--luminol-text, #f0f0f0)',
+                            }}
+                        >
+                            {data.invocation}
+                        </p>
                     </div>
                 </TitledGreyBox>
-                <TitledGreyBox title={'Docker Image'} css={tw`flex-1 lg:flex-none lg:w-1/3 mt-8 md:mt-0 md:ml-10`}>
+                <TitledGreyBox title={'Docker Image'} css={tw`flex-1 lg:flex-none lg:w-1/3 mt-6 md:mt-0 md:ml-6`}>
                     {Object.keys(data.dockerImages).length > 1 && !isCustomImage ? (
                         <>
                             <InputSpinner visible={loading}>
                                 <Select
-                                    disabled={Object.keys(data.dockerImages).length < 2}
+                                    disabled={Object.keys(data.dockerImages).length < 2 || loading}
                                     onChange={updateSelectedDockerImage}
-                                    defaultValue={variables.dockerImage}
+                                    value={variables.dockerImage}
                                 >
                                     {Object.keys(data.dockerImages).map((key) => (
                                         <option key={data.dockerImages[key]} value={data.dockerImages[key]}>
@@ -124,8 +133,8 @@ const StartupContainer = () => {
                     )}
                 </TitledGreyBox>
             </div>
-            <h3 css={tw`mt-8 mb-2 text-2xl`}>Variables</h3>
-            <div css={tw`grid gap-8 md:grid-cols-2`}>
+            <h3 css={tw`mt-6 mb-2 text-2xl`}>Variables</h3>
+            <div css={tw`grid gap-4 md:grid-cols-2`}>
                 {data.variables.map((variable) => (
                     <VariableBox key={variable.envVariable} variable={variable} />
                 ))}

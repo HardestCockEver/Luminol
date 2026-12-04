@@ -14,8 +14,8 @@ const ApiKeyModal = ({ apiKey }: Props) => {
 
     return (
         <>
-            <h3 css={tw`mb-6 text-2xl`}>Your API Key</h3>
-            <p css={tw`text-sm mb-6`}>
+            <h3 css={tw`mb-3 text-base font-semibold`}>Your API key</h3>
+            <p css={tw`text-sm mb-3`}>
                 The API key you have requested is shown below. Please store this in a safe location, it will not be
                 shown again.
             </p>
@@ -24,7 +24,7 @@ const ApiKeyModal = ({ apiKey }: Props) => {
                     <code css={tw`font-mono`}>{apiKey}</code>
                 </CopyOnClick>
             </pre>
-            <div css={tw`flex justify-end mt-6`}>
+            <div css={tw`flex justify-end mt-4`}>
                 <Button type={'button'} onClick={() => dismiss()}>
                     Close
                 </Button>

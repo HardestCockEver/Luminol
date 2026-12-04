@@ -1,33 +1,51 @@
-import styled from 'styled-components/macro';
-import tw from 'twin.macro';
-import Checkbox from '@/components/elements/Checkbox';
 import React from 'react';
+import styled from 'styled-components/macro';
 import { useStoreState } from 'easy-peasy';
-import Label from '@/components/elements/Label';
+import Checkbox from '@/components/elements/Checkbox';
 
-const Container = styled.label`
-    ${tw`flex items-center border border-transparent rounded md:p-2 transition-colors duration-75`};
-    text-transform: none;
+const RowLabel = styled.label<{ $disabled: boolean }>`
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 6px;
+    background: var(--luminol-surface, #202020);
+    border: 1px solid var(--luminol-border-subtle, transparent);
+    opacity: ${(props) => (props.$disabled ? 0.45 : 1)};
+    cursor: ${(props) => (props.$disabled ? 'not-allowed' : 'pointer')};
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 120ms ease, border-color 120ms ease;
 
-    &:not(.disabled) {
-        ${tw`cursor-pointer`};
-
-        &:hover {
-            ${tw`border-neutral-500 bg-neutral-800`};
-        }
+    &:hover {
+        background: ${(props) =>
+            props.$disabled ? 'var(--luminol-surface, #202020)' : 'var(--luminol-border-subtle, #272727)'};
     }
 
-    &:not(:first-of-type) {
-        ${tw`mt-4 sm:mt-2`};
+    & + & {
+        margin-top: 6px;
     }
+`;
 
-    &.disabled {
-        ${tw`opacity-50`};
+const CheckboxSlot = styled.div`
+    padding-top: 1px;
+    flex: none;
+`;
 
-        & input[type='checkbox']:not(:checked) {
-            ${tw`border-0`};
-        }
-    }
+const KeyTitle = styled.p`
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--luminol-text, #ededed);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+`;
+
+const KeyDescription = styled.p`
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--luminol-text-muted, #9ca3af);
 `;
 
 interface Props {
@@ -40,25 +58,17 @@ const PermissionRow = ({ permission, disabled }: Props) => {
     const permissions = useStoreState((state) => state.permissions.data);
 
     return (
-        <Container htmlFor={`permission_${permission}`} className={disabled ? 'disabled' : undefined}>
-            <div css={tw`p-2`}>
-                <Checkbox
-                    id={`permission_${permission}`}
-                    name={'permissions'}
-                    value={permission}
-                    css={tw`w-5 h-5 mr-2`}
-                    disabled={disabled}
-                />
-            </div>
-            <div css={tw`flex-1`}>
-                <Label as={'p'} css={tw`font-medium`}>
-                    {pkey}
-                </Label>
+        <RowLabel htmlFor={`permission_${permission}`} $disabled={disabled}>
+            <CheckboxSlot>
+                <Checkbox id={`permission_${permission}`} name={'permissions'} value={permission} disabled={disabled} />
+            </CheckboxSlot>
+            <div className={'min-w-0 flex-1'}>
+                <KeyTitle>{pkey}</KeyTitle>
                 {permissions[key].keys[pkey].length > 0 && (
-                    <p css={tw`text-xs text-neutral-400 mt-1`}>{permissions[key].keys[pkey]}</p>
+                    <KeyDescription>{permissions[key].keys[pkey]}</KeyDescription>
                 )}
             </div>
-        </Container>
+        </RowLabel>
     );
 };
 

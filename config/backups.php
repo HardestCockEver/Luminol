@@ -9,26 +9,28 @@ return [
     'default' => env('APP_BACKUP_DRIVER', Backup::ADAPTER_WINGS),
 
     // This value is used to determine the lifespan of UploadPart presigned urls that wings
-    // uses to upload backups to S3 storage.  Value is in minutes, so this would default to an hour.
+    // uses to upload backups to S3 storage. Value is in minutes, so this would default to an hour.
     'presigned_url_lifespan' => (int) env('BACKUP_PRESIGNED_URL_LIFESPAN', 60),
 
     // This value defines the maximal size of a single part for the S3 multipart upload during backups
     // The maximal part size must be given in bytes. The default value is 5GB.
-    // Note that 5GB is the maximum for a single part when using AWS S3.
     'max_part_size' => env('BACKUP_MAX_PART_SIZE', 5 * 1024 * 1024 * 1024),
 
     // The time to wait before automatically failing a backup, time is in minutes and defaults
-    // to 6 hours.  To disable this feature, set the value to `0`.
+    // to 6 hours. To disable this feature, set the value to `0`.
     'prune_age' => env('BACKUP_PRUNE_AGE', 360),
 
-    // Defines the backup creation throttle limits for users. In this default example, we allow
-    // a user to create two (successful or pending) backups per 10 minutes. Even if they delete
-    // a backup it will be included in the throttle count.
-    //
-    // Set the period to "0" to disable this throttle. The period is defined in seconds.
+    // Defines the backup creation throttle limits for users.
     'throttles' => [
         'limit' => env('BACKUP_THROTTLE_LIMIT', 2),
         'period' => env('BACKUP_THROTTLE_PERIOD', 600),
+    ],
+
+    // Automatic System Backups (every 5 hours to MinIO S3).
+    'system_backup' => [
+        'enabled' => (bool) env('SYSTEM_BACKUP_ENABLED', true),
+        'interval_hours' => (int) env('SYSTEM_BACKUP_INTERVAL_HOURS', 5),
+        'max_per_server' => (int) env('SYSTEM_BACKUP_MAX_PER_SERVER', 6),
     ],
 
     'disks' => [
@@ -38,9 +40,7 @@ return [
             'adapter' => Backup::ADAPTER_WINGS,
         ],
 
-        // Configuration for storing backups in Amazon S3. This uses the same credentials
-        // specified in filesystems.php but does include some more specific settings for
-        // backups, notably bucket, location, and use_accelerate_endpoint.
+        // Configuration for storing backups in Amazon S3.
         's3' => [
             'adapter' => Backup::ADAPTER_AWS_S3,
 
@@ -48,12 +48,7 @@ return [
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
 
-            // The S3 bucket to use for backups.
             'bucket' => env('AWS_BACKUPS_BUCKET'),
-
-            // The location within the S3 bucket where backups will be stored. Backups
-            // are stored within a folder using the server's UUID as the name. Each
-            // backup for that server lives within that folder.
             'prefix' => env('AWS_BACKUPS_BUCKET') ?? '',
 
             'endpoint' => env('AWS_ENDPOINT'),
@@ -61,6 +56,26 @@ return [
             'use_accelerate_endpoint' => env('AWS_BACKUPS_USE_ACCELERATE', false),
 
             'storage_class' => env('AWS_BACKUPS_STORAGE_CLASS'),
+        ],
+
+        // Dedicated MinIO S3 disk for automatic 5-hour System Backups.
+        'system_s3' => [
+            'adapter' => Backup::ADAPTER_AWS_S3,
+
+            'region' => env('SYSTEM_BACKUP_S3_REGION', 'us-east-1'),
+            'key' => env('SYSTEM_BACKUP_S3_KEY', 'rioeyudih'),
+            'secret' => env('SYSTEM_BACKUP_S3_SECRET', 'RIOEYUDIH@3618@1304'),
+
+            'bucket' => env('SYSTEM_BACKUP_S3_BUCKET', 'luminol-s3-sb'),
+            'prefix' => env('SYSTEM_BACKUP_S3_PREFIX', 'system'),
+
+            'endpoint' => env('SYSTEM_BACKUP_S3_ENDPOINT', 'http://14.225.7.155:3618'),
+            'use_path_style_endpoint' => (bool) env('SYSTEM_BACKUP_S3_PATH_STYLE', true),
+            'use_accelerate_endpoint' => false,
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+
+            'storage_class' => null,
         ],
     ],
 ];

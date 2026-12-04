@@ -48,15 +48,14 @@ class DownloadLinkService
     protected function getS3BackupUrl(Backup $backup): string
     {
         /** @var \Pterodactyl\Extensions\Filesystem\S3Filesystem $adapter */
-        $adapter = $this->backupManager->adapter(Backup::ADAPTER_AWS_S3);
+        $adapter = $this->backupManager->adapter($backup->getBackupDiskKey());
 
         $request = $adapter->getClient()->createPresignedRequest(
             $adapter->getClient()->getCommand('GetObject', [
                 'Bucket' => $adapter->getBucket(),
-                'Key' => sprintf('%s/%s.tar.gz', $backup->server->uuid, $backup->uuid),
-                'ContentType' => 'application/x-gzip',
+                'Key' => $backup->getS3ObjectKey(),
             ]),
-            CarbonImmutable::now()->addMinutes(5)
+            CarbonImmutable::now()->addMinutes(15)
         );
 
         return $request->getUri()->__toString();

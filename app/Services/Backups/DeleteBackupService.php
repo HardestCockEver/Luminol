@@ -68,15 +68,17 @@ class DeleteBackupService
     protected function deleteFromS3(Backup $backup): void
     {
         $this->connection->transaction(function () use ($backup) {
+            $diskKey = $backup->getBackupDiskKey();
+            $objectKey = $backup->getS3ObjectKey();
             $backup->delete();
 
             /** @var \Pterodactyl\Extensions\Filesystem\S3Filesystem $adapter */
-            $adapter = $this->manager->adapter(Backup::ADAPTER_AWS_S3);
+            $adapter = $this->manager->adapter($diskKey);
 
             // @phpstan-ignore-next-line method.notFound
             $adapter->getClient()->deleteObject([
                 'Bucket' => $adapter->getBucket(),
-                'Key' => sprintf('%s/%s.tar.gz', $backup->server->uuid, $backup->uuid),
+                'Key' => $objectKey,
             ]);
         });
     }

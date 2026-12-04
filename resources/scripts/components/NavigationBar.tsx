@@ -1,11 +1,10 @@
 import * as React from 'react';
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Button, Layout, Tooltip } from 'antd';
-import { CircleUser, Layers } from 'lucide';
+import { Link } from 'react-router-dom';
+import { Button, Layout } from 'antd';
+import { CircleUser, PanelLeftClose, PanelLeftOpen } from 'lucide';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
-import SearchContainer from '@/components/dashboard/search/SearchContainer';
 import styled from 'styled-components/macro';
 import http from '@/api/http';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
@@ -13,33 +12,47 @@ import Spinner from '@/components/elements/Spinner';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import AccountMenu from '@/components/AccountMenu';
 
-const Header = styled(Layout.Header)`
-    position: relative;
+interface Props {
+    sidebar?: {
+        open: boolean;
+        onToggle: () => void;
+        controlsId?: string;
+    };
+}
+
+const Header = styled(Layout.Header)<{ $flush?: boolean }>`
+    position: sticky;
+    top: 0;
     z-index: 20;
     display: flex;
     align-items: center;
-    height: 4rem;
-    padding: 0 max(1rem, calc((100vw - 1200px) / 2));
+    height: 3.25rem !important;
+    line-height: 1 !important;
+    padding: ${(props) => (props.$flush ? '0 0.875rem' : '0 max(1rem, calc((100vw - 1200px) / 2))')};
     overflow-x: auto;
     background: rgba(var(--luminol-background-rgb), 0.88) !important;
     border-bottom: 1px solid var(--luminol-border);
     -webkit-backdrop-filter: blur(12px) saturate(125%);
     backdrop-filter: blur(12px) saturate(125%);
+
+    @media (min-width: 1024px) {
+        padding: ${(props) => (props.$flush ? '0 1rem' : '0 max(1rem, calc((100vw - 1200px) / 2))')};
+    }
 `;
 
 const Navigation = styled.nav`
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 0.25rem;
+    gap: 2px;
 `;
 
 const Brand = styled(Link)`
     flex: 1;
     color: var(--luminol-text);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 24px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
     text-decoration: none;
     white-space: nowrap;
 
@@ -48,33 +61,60 @@ const Brand = styled(Link)`
     }
 `;
 
+const SidebarToggleButton = styled(Button)`
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    margin-left: -4px;
+    margin-right: 4px;
+    color: var(--luminol-text-secondary) !important;
+    border-radius: 6px !important;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--luminol-text) !important;
+        background: var(--luminol-hover) !important;
+    }
+
+    @media (min-width: 1024px) {
+        display: none !important;
+    }
+`;
+
 const NavigationButton = styled(Button)`
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
-    min-width: 3rem;
-    height: 3rem;
-    margin-left: 0.25rem;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    margin-left: 0;
     color: var(--luminol-text-secondary) !important;
-    border-radius: 12px !important;
+    border-radius: 7px !important;
 
     &:hover,
     &:focus-visible {
         color: var(--luminol-primary) !important;
-        background: rgba(var(--luminol-primary-rgb), 0.16) !important;
+        background: var(--luminol-hover) !important;
     }
 
     &.active,
     &.ant-dropdown-open {
         color: var(--luminol-primary-light) !important;
-        background: rgba(var(--luminol-primary-rgb), 0.2) !important;
+        background: var(--luminol-hover) !important;
         box-shadow: none;
     }
 `;
 
-const icon = (value: React.ComponentProps<typeof LuminolIcon>['icon']) => <LuminolIcon icon={value} size={19} />;
+const icon = (value: React.ComponentProps<typeof LuminolIcon>['icon']) => <LuminolIcon icon={value} size={18} />;
 
-export default () => {
+export default ({ sidebar }: Props) => {
     const name = useStoreState((state: ApplicationStore) => state.settings.data!.name);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -88,24 +128,24 @@ export default () => {
     return (
         <>
             <SpinnerOverlay visible={isLoggingOut} fixed size={Spinner.Size.LARGE} />
-            <Header>
+            <Header $flush={Boolean(sidebar)}>
+                {sidebar && (
+                    <SidebarToggleButton
+                        type={'text'}
+                        data-luminol-ripple='false'
+                        aria-label={'Toggle navigation sidebar'}
+                        aria-expanded={sidebar.open}
+                        aria-controls={sidebar.controlsId || 'server-sidebar'}
+                        icon={<LuminolIcon icon={sidebar.open ? PanelLeftClose : PanelLeftOpen} size={17} />}
+                        onClick={sidebar.onToggle}
+                    />
+                )}
                 <Brand to={'/'}>{name}</Brand>
                 <Navigation className={'luminol-navigation'} aria-label={'Primary navigation'}>
-                    <SearchContainer />
-                    <Tooltip title={'Dashboard'} placement={'bottom'}>
-                        <NavLink to={'/'} exact>
-                            <NavigationButton
-                                type={'text'}
-                                data-luminol-ripple='true'
-                                icon={icon(Layers)}
-                                aria-label={'Dashboard'}
-                            />
-                        </NavLink>
-                    </Tooltip>
                     <AccountMenu onLogout={onTriggerLogout}>
                         <NavigationButton
                             type={'text'}
-                            data-luminol-ripple='true'
+                            data-luminol-ripple='false'
                             icon={icon(CircleUser)}
                             aria-label={'Account'}
                         />

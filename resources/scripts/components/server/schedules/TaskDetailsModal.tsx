@@ -119,9 +119,9 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
             {({ isSubmitting, values }) => (
                 <Form css={tw`m-0`}>
                     <FlashMessageRender byKey={'schedule:task'} css={tw`mb-4`} />
-                    <h2 css={tw`text-2xl mb-6`}>{task ? 'Edit Task' : 'Create Task'}</h2>
-                    <div css={tw`flex`}>
-                        <div css={tw`mr-2 w-1/3`}>
+                    <h2 css={tw`text-xl font-semibold mb-5`}>{task ? 'Edit Task' : 'Create Task'}</h2>
+                    <div css={tw`grid grid-cols-1 sm:grid-cols-2 gap-4`}>
+                        <div>
                             <Label>Action</Label>
                             <ActionListener />
                             <FormikFieldWrapper name={'action'}>
@@ -132,7 +132,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                                 </FormikField>
                             </FormikFieldWrapper>
                         </div>
-                        <div css={tw`flex-1 ml-6`}>
+                        <div>
                             <Field
                                 name={'timeOffset'}
                                 label={'Time offset (in seconds)'}
@@ -176,14 +176,26 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                             </div>
                         )}
                     </div>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                    <div
+                        css={tw`mt-5 p-4 rounded-lg`}
+                        style={{
+                            background: 'var(--luminol-hover, #1a1a1a)',
+                            border: '1px solid var(--luminol-border-subtle, transparent)',
+                        }}
+                    >
                         <FormikSwitch
                             name={'continueOnFailure'}
                             description={'Future tasks will be run when this task fails.'}
                             label={'Continue on Failure'}
                         />
                     </div>
-                    <div css={tw`flex justify-end mt-6`}>
+                    <div
+                        css={tw`flex justify-end gap-2 mt-6 pt-3.5`}
+                        style={{ borderTop: '1px solid var(--luminol-border-subtle, #1f1f1f)' }}
+                    >
+                        <Button.Text type={'button'} disabled={isSubmitting} onClick={dismiss}>
+                            Cancel
+                        </Button.Text>
                         <Button type={'submit'} disabled={isSubmitting}>
                             {task ? 'Save Changes' : 'Create Task'}
                         </Button>

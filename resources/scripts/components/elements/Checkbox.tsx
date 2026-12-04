@@ -1,16 +1,16 @@
 import React from 'react';
-import { Checkbox as AntCheckbox } from 'antd';
 import { Field, FieldProps } from 'formik';
+import { FileActionCheckbox } from '@/components/server/files/SelectFileCheckbox';
 
 interface Props {
+    id?: string;
     name: string;
     value: string;
+    disabled?: boolean;
     className?: string;
 }
 
-type InputProps = Omit<React.ComponentProps<typeof AntCheckbox>, 'name' | 'value' | 'checked' | 'onChange'>;
-
-const Checkbox = ({ name, value, className, ...props }: Props & InputProps) => (
+const Checkbox = ({ id, name, value, disabled, className }: Props) => (
     <Field name={name}>
         {({ field, form }: FieldProps) => {
             if (!Array.isArray(field.value)) {
@@ -19,9 +19,12 @@ const Checkbox = ({ name, value, className, ...props }: Props & InputProps) => (
             }
 
             return (
-                <AntCheckbox
-                    {...props}
-                    className={`${className || ''} luminol-checkbox`.trim()}
+                <FileActionCheckbox
+                    id={id}
+                    name={name}
+                    value={value}
+                    disabled={disabled}
+                    className={className}
                     checked={field.value.includes(value)}
                     onClick={() => form.setFieldTouched(field.name, true)}
                     onChange={() => {
@@ -29,7 +32,6 @@ const Checkbox = ({ name, value, className, ...props }: Props & InputProps) => (
                         values.has(value) ? values.delete(value) : values.add(value);
                         form.setFieldValue(field.name, Array.from(values));
                     }}
-                    data-luminol-ripple='true'
                 />
             );
         }}

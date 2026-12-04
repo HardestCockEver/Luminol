@@ -58,14 +58,15 @@ class BackupRemoteUploadController extends Controller
             throw new ConflictHttpException('This backup is already in a completed state.');
         }
 
-        // Ensure we are using the S3 adapter.
-        $adapter = $this->backupManager->adapter();
+        // Ensure we are using an S3 compatible adapter for this backup.
+        $diskKey = $model->getBackupDiskKey();
+        $adapter = $this->backupManager->adapter($diskKey);
         if (!$adapter instanceof S3Filesystem) {
             throw new BadRequestHttpException('The configured backup adapter is not an S3 compatible adapter.');
         }
 
         // The path where backup will be uploaded to
-        $path = sprintf('%s/%s.tar.gz', $model->server->uuid, $model->uuid);
+        $path = $model->getS3ObjectKey();
 
         // Get the S3 client
         $client = $adapter->getClient();
@@ -78,7 +79,7 @@ class BackupRemoteUploadController extends Controller
             'ContentType' => 'application/x-gzip',
         ];
 
-        $storageClass = config('backups.disks.s3.storage_class');
+        $storageClass = config("backups.disks.$diskKey.storage_class");
         if (!is_null($storageClass)) {
             $params['StorageClass'] = $storageClass;
         }

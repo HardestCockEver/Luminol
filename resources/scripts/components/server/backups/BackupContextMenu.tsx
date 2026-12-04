@@ -1,40 +1,78 @@
 import React, { useState } from 'react';
-import {
-    faBoxOpen,
-    faCloudDownloadAlt,
-    faEllipsisH,
-    faLock,
-    faTrashAlt,
-    faUnlock,
-} from '@fortawesome/free-solid-svg-icons';
-import { LuminolFontAwesomeIcon } from '@/components/elements/Icon';
-import DropdownMenu, { DropdownButtonRow } from '@/components/elements/DropdownMenu';
+import { Download, Ellipsis, Lock, RotateCcw, Trash2, Unlock } from 'lucide';
+import styled from 'styled-components/macro';
+import { useStoreState } from 'easy-peasy';
+import DropdownMenu, { DropdownButtonRow, DropdownDivider } from '@/components/elements/DropdownMenu';
 import getBackupDownloadUrl from '@/api/server/backups/getBackupDownloadUrl';
 import useFlash from '@/plugins/useFlash';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import deleteBackup from '@/api/server/backups/deleteBackup';
 import Can from '@/components/elements/Can';
-import tw from 'twin.macro';
 import getServerBackups from '@/api/swr/getServerBackups';
+import getServerSystemBackups from '@/api/swr/getServerSystemBackups';
 import { ServerBackup } from '@/api/server/types';
 import { ServerContext } from '@/state/server';
-import Input from '@/components/elements/Input';
+import { FileActionCheckbox } from '@/components/server/files/SelectFileCheckbox';
 import { restoreServerBackup } from '@/api/server/backups';
 import http, { httpErrorToHuman } from '@/api/http';
 import { Dialog } from '@/components/elements/dialog';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 
 interface Props {
     backup: ServerBackup;
 }
 
+const TriggerButton = styled.button`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--luminol-text-muted, #a3a3a3);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 120ms ease, background-color 120ms ease;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--luminol-text, #ffffff);
+        background: var(--luminol-hover, #2a2a2a);
+        outline: none;
+    }
+`;
+
+const TruncateOptionBox = styled.label`
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: var(--luminol-hover, #1a1a1a);
+    border: 1px solid var(--luminol-border-subtle, transparent);
+    border-radius: 8px;
+    color: var(--luminol-text, #e5e5e5);
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+    user-select: none;
+`;
+
 export default ({ backup }: Props) => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const setServerFromState = ServerContext.useStoreActions((actions) => actions.server.setServerFromState);
+    const rootAdmin = useStoreState((state) => state.user.data!.rootAdmin);
     const [modal, setModal] = useState('');
     const [loading, setLoading] = useState(false);
     const [truncate, setTruncate] = useState(false);
     const { clearFlashes, clearAndAddHttpError } = useFlash();
-    const { mutate } = getServerBackups();
+    const { mutate: mutateUserBackups } = getServerBackups();
+    const { mutate: mutateSystemBackups } = getServerSystemBackups();
+
+    const canManageEntry = !backup.isSystem || rootAdmin;
 
     const doDownload = () => {
         setLoading(true);
@@ -55,16 +93,24 @@ export default ({ backup }: Props) => {
         setLoading(true);
         clearFlashes('backups');
         deleteBackup(uuid, backup.uuid)
-            .then(() =>
-                mutate(
+            .then(async () => {
+                if (backup.isSystem) {
+                    await mutateSystemBackups(
+                        (data) => ({ ...data, items: (data?.items || []).filter((b) => b.uuid !== backup.uuid) }),
+                        false
+                    );
+                    return;
+                }
+
+                await mutateUserBackups(
                     (data) => ({
                         ...data,
-                        items: data.items.filter((b) => b.uuid !== backup.uuid),
-                        backupCount: data.backupCount - 1,
+                        items: (data?.items || []).filter((b) => b.uuid !== backup.uuid),
+                        backupCount: Math.max(0, (data?.backupCount || 1) - 1),
                     }),
                     false
-                )
-            )
+                );
+            })
             .catch((error) => {
                 console.error(error);
                 clearAndAddHttpError({ key: 'backups', error });
@@ -97,22 +143,30 @@ export default ({ backup }: Props) => {
         }
 
         http.post(`/api/client/servers/${uuid}/backups/${backup.uuid}/lock`)
-            .then(() =>
-                mutate(
+            .then(async () => {
+                if (backup.isSystem) {
+                    await mutateSystemBackups(
+                        (data) => ({
+                            ...data,
+                            items: (data?.items || []).map((b) =>
+                                b.uuid !== backup.uuid ? b : { ...b, isLocked: !b.isLocked }
+                            ),
+                        }),
+                        false
+                    );
+                    return;
+                }
+
+                await mutateUserBackups(
                     (data) => ({
                         ...data,
-                        items: data.items.map((b) =>
-                            b.uuid !== backup.uuid
-                                ? b
-                                : {
-                                      ...b,
-                                      isLocked: !b.isLocked,
-                                  }
+                        items: (data?.items || []).map((b) =>
+                            b.uuid !== backup.uuid ? b : { ...b, isLocked: !b.isLocked }
                         ),
                     }),
                     false
-                )
-            )
+                );
+            })
             .catch((error) => alert(httpErrorToHuman(error)))
             .then(() => setModal(''));
     };
@@ -138,23 +192,18 @@ export default ({ backup }: Props) => {
                     Your server will be stopped. You will not be able to control the power state, access the file
                     manager, or create additional backups until completed.
                 </p>
-                <p css={tw`mt-4 -mb-2 bg-gray-700 p-3 rounded`}>
-                    <label htmlFor={'restore_truncate'} css={tw`text-base flex items-center cursor-pointer`}>
-                        <Input
-                            type={'checkbox'}
-                            css={tw`text-red-500! w-5! h-5! mr-2`}
-                            id={'restore_truncate'}
-                            value={'true'}
-                            checked={truncate}
-                            onChange={() => setTruncate((s) => !s)}
-                        />
-                        Delete all files before restoring backup.
-                    </label>
-                </p>
+                <TruncateOptionBox htmlFor={`restore_truncate_${backup.uuid}`}>
+                    <FileActionCheckbox
+                        id={`restore_truncate_${backup.uuid}`}
+                        checked={truncate}
+                        onChange={() => setTruncate((s) => !s)}
+                    />
+                    <span>Delete all existing server files before restoring this backup.</span>
+                </TruncateOptionBox>
             </Dialog.Confirm>
             <Dialog.Confirm
                 title={`Delete "${backup.name}"`}
-                confirm={'Continue'}
+                confirm={'Delete'}
                 open={modal === 'delete'}
                 onClose={() => setModal('')}
                 onConfirmed={doDeletion}
@@ -165,55 +214,69 @@ export default ({ backup }: Props) => {
             {backup.isSuccessful ? (
                 <DropdownMenu
                     renderToggle={(onClick) => (
-                        <button
+                        <TriggerButton
+                            type={'button'}
+                            aria-label={`Actions for ${backup.name}`}
+                            data-luminol-ripple='false'
                             onClick={onClick}
-                            css={tw`text-gray-200 transition-colors duration-150 hover:text-gray-100 p-2`}
                         >
-                            <LuminolFontAwesomeIcon icon={faEllipsisH} />
-                        </button>
+                            <LuminolIcon icon={Ellipsis} size={16} reducedMotion={'always'} />
+                        </TriggerButton>
                     )}
                 >
-                    <div css={tw`text-sm`}>
-                        <Can action={'backup.download'}>
-                            <DropdownButtonRow onClick={doDownload}>
-                                <LuminolFontAwesomeIcon fixedWidth icon={faCloudDownloadAlt} css={tw`text-xs`} />
-                                <span css={tw`ml-2`}>Download</span>
-                            </DropdownButtonRow>
-                        </Can>
-                        <Can action={'backup.restore'}>
-                            <DropdownButtonRow onClick={() => setModal('restore')}>
-                                <LuminolFontAwesomeIcon fixedWidth icon={faBoxOpen} css={tw`text-xs`} />
-                                <span css={tw`ml-2`}>Restore</span>
-                            </DropdownButtonRow>
-                        </Can>
+                    <Can action={'backup.download'}>
+                        <DropdownButtonRow type={'button'} data-luminol-ripple='false' onClick={doDownload}>
+                            <LuminolIcon icon={Download} size={14} reducedMotion={'always'} />
+                            <span>Download</span>
+                        </DropdownButtonRow>
+                    </Can>
+                    <Can action={'backup.restore'}>
+                        <DropdownButtonRow
+                            type={'button'}
+                            data-luminol-ripple='false'
+                            onClick={() => setModal('restore')}
+                        >
+                            <LuminolIcon icon={RotateCcw} size={14} reducedMotion={'always'} />
+                            <span>Restore</span>
+                        </DropdownButtonRow>
+                    </Can>
+                    {canManageEntry && (
                         <Can action={'backup.delete'}>
-                            <>
-                                <DropdownButtonRow onClick={onLockToggle}>
-                                    <LuminolFontAwesomeIcon
-                                        fixedWidth
-                                        icon={backup.isLocked ? faUnlock : faLock}
-                                        css={tw`text-xs mr-2`}
-                                    />
-                                    {backup.isLocked ? 'Unlock' : 'Lock'}
-                                </DropdownButtonRow>
-                                {!backup.isLocked && (
-                                    <DropdownButtonRow danger onClick={() => setModal('delete')}>
-                                        <LuminolFontAwesomeIcon fixedWidth icon={faTrashAlt} css={tw`text-xs`} />
-                                        <span css={tw`ml-2`}>Delete</span>
+                            <DropdownButtonRow type={'button'} data-luminol-ripple='false' onClick={onLockToggle}>
+                                <LuminolIcon
+                                    icon={backup.isLocked ? Unlock : Lock}
+                                    size={14}
+                                    reducedMotion={'always'}
+                                />
+                                <span>{backup.isLocked ? 'Unlock' : 'Lock'}</span>
+                            </DropdownButtonRow>
+                            {!backup.isLocked && (
+                                <>
+                                    <DropdownDivider />
+                                    <DropdownButtonRow
+                                        type={'button'}
+                                        danger
+                                        data-luminol-ripple='false'
+                                        onClick={() => setModal('delete')}
+                                    >
+                                        <LuminolIcon icon={Trash2} size={14} reducedMotion={'always'} />
+                                        <span>Delete</span>
                                     </DropdownButtonRow>
-                                )}
-                            </>
+                                </>
+                            )}
                         </Can>
-                    </div>
+                    )}
                 </DropdownMenu>
-            ) : (
-                <button
+            ) : canManageEntry ? (
+                <TriggerButton
+                    type={'button'}
+                    aria-label={'Delete failed backup'}
+                    data-luminol-ripple='false'
                     onClick={() => setModal('delete')}
-                    css={tw`text-gray-200 transition-colors duration-150 hover:text-gray-100 p-2`}
                 >
-                    <LuminolFontAwesomeIcon icon={faTrashAlt} />
-                </button>
-            )}
+                    <LuminolIcon icon={Trash2} size={15} reducedMotion={'always'} />
+                </TriggerButton>
+            ) : null}
         </>
     );
 };

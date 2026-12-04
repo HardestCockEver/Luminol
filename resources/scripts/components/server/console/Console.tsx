@@ -5,6 +5,7 @@ import { SearchAddon } from 'xterm-addon-search';
 import { SearchBarAddon } from 'xterm-addon-search-bar';
 import { WebLinksAddon } from 'xterm-addon-web-links';
 import { Unicode11Addon } from 'xterm-addon-unicode11';
+import styled from 'styled-components/macro';
 import { ScrollDownHelperAddon } from '@/plugins/XtermScrollDownHelperAddon';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import { ServerContext } from '@/state/server';
@@ -14,15 +15,15 @@ import useEventListener from '@/plugins/useEventListener';
 import { debounce } from 'debounce';
 import { usePersistedState } from '@/plugins/usePersistedState';
 import { SocketEvent, SocketRequest } from '@/components/server/events';
-import classNames from 'classnames';
-import { ChevronsRight } from 'lucide';
+import { ChevronsRight, CornerDownLeft, Search, Trash2 } from 'lucide';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+import { resolveEditorFontStack, useLuminolPreferences } from '@/components/luminol/LuminolPreferences';
 
 import 'xterm/css/xterm.css';
 import styles from './style.module.css';
 
-const theme = {
-    background: th`colors.black`.toString(),
+const termTheme = {
+    background: '#141414',
     cursor: 'transparent',
     black: th`colors.black`.toString(),
     red: '#E54B4B',
@@ -31,8 +32,8 @@ const theme = {
     blue: '#396FE2',
     magenta: '#BB80B3',
     cyan: '#2DDAFD',
-    white: '#d0d0d0',
-    brightBlack: 'rgba(255, 255, 255, 0.2)',
+    white: '#d4d4d8',
+    brightBlack: 'rgba(255, 255, 255, 0.24)',
     brightRed: '#FF5370',
     brightGreen: '#C3E88D',
     brightYellow: '#FFCB6B',
@@ -50,26 +51,196 @@ const terminalProps: ITerminalOptions = {
     fontSize: 12,
     fontFamily: th('fontFamily.mono'),
     rows: 30,
-    theme: theme,
+    theme: termTheme,
 };
 
+const ConsoleCard = styled.div`
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #141414;
+    border: 1px solid var(--luminol-border-subtle, #2a2a2a);
+`;
+
+const TopBar = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px 0 13px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #262626;
+`;
+
+const TopLeft = styled.div`
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+`;
+
+const ConnDot = styled.span<{ $connected: boolean }>`
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex: none;
+    background: ${(p) => (p.$connected ? '#22c55e' : '#f59e0b')};
+`;
+
+const TopTitle = styled.span`
+    color: #e5e5e5;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+`;
+
+const ContainerTag = styled.span`
+    color: #737373;
+    font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11px;
+    line-height: 15px;
+
+    @media (max-width: 520px) {
+        display: none;
+    }
+`;
+
+const TopActions = styled.div`
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+`;
+
+const IconBtn = styled.button`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #8f8f8f;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 120ms ease, background-color 120ms ease;
+
+    &:hover {
+        color: #f0f0f0;
+        background: #262626;
+    }
+`;
+
+const ViewportBox = styled.div`
+    height: clamp(300px, 46vh, 470px);
+    padding: 6px 8px;
+    background: #141414;
+`;
+
+const CommandBar = styled.div`
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 6px 0 11px;
+    background: #1a1a1a;
+    border-top: 1px solid #262626;
+    transition: border-color 140ms ease;
+
+    &:focus-within {
+        border-top-color: rgba(var(--luminol-primary-rgb), 0.55);
+    }
+`;
+
+const PromptGlyph = styled.span`
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    color: #8f8f8f;
+    margin-right: 8px;
+`;
+
+const CommandField = styled.input`
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #f0f0f0;
+    font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: var(--luminol-code-font-size, 13px);
+    outline: none;
+
+    &::placeholder {
+        color: #6b6b6b;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+    }
+`;
+
+const SendCommandBtn = styled.button`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin-left: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: #252525;
+    color: #d4d4d4;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+
+    &:hover:not(:disabled) {
+        background: var(--luminol-primary);
+        color: var(--luminol-on-primary, #ffffff);
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+`;
+
 export default () => {
-    const TERMINAL_PRELUDE = '\u001b[1m\u001b[33mcontainer@pterodactyl~ \u001b[0m';
+    const TERMINAL_PRELUDE = '\u001b[1m\u001b[33mcontainer@luminol~ \u001b[0m';
     const ref = useRef<HTMLDivElement>(null);
-    const terminal = useMemo(() => new Terminal({ ...terminalProps }), []);
-    const fitAddon = new FitAddon();
-    const searchAddon = new SearchAddon();
-    const searchBar = new SearchBarAddon({ searchAddon });
-    const webLinksAddon = new WebLinksAddon();
-    const unicode11Addon = new Unicode11Addon();
-    const scrollDownHelperAddon = new ScrollDownHelperAddon();
+    const inputRef = useRef<HTMLInputElement>(null);
+    const { preferences } = useLuminolPreferences();
+    const terminal = useMemo(
+        () =>
+            new Terminal({
+                ...terminalProps,
+                fontFamily: resolveEditorFontStack(preferences.editorFont),
+                fontSize: Math.max(11, preferences.editorFontSize - 1),
+            }),
+        []
+    );
+    const fitAddon = useMemo(() => new FitAddon(), []);
+    const searchAddon = useMemo(() => new SearchAddon(), []);
+    const searchBar = useMemo(() => new SearchBarAddon({ searchAddon }), [searchAddon]);
+    const webLinksAddon = useMemo(() => new WebLinksAddon(), []);
+    const unicode11Addon = useMemo(() => new Unicode11Addon(), []);
+    const scrollDownHelperAddon = useMemo(() => new ScrollDownHelperAddon(), []);
+
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const [canSendCommands] = usePermissions(['control.console']);
     const serverId = ServerContext.useStoreState((state) => state.server.data!.id);
     const isTransferring = ServerContext.useStoreState((state) => state.server.data!.isTransferring);
     const [history, setHistory] = usePersistedState<string[]>(`${serverId}:command_history`, []);
     const [historyIndex, setHistoryIndex] = useState(-1);
-    // SearchBarAddon has hardcoded z-index: 999 :(
+
     const zIndex = `
     .xterm-search-bar__addon {
         z-index: 10;
@@ -79,11 +250,8 @@ export default () => {
         terminal.writeln((prelude ? TERMINAL_PRELUDE : '') + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m');
 
     const handleTransferStatus = (status: string) => {
-        switch (status) {
-            // Sent by either the source or target node if a failure occurs.
-            case 'failure':
-                terminal.writeln(TERMINAL_PRELUDE + 'Transfer has failed.\u001b[0m');
-                return;
+        if (status === 'failure') {
+            terminal.writeln(TERMINAL_PRELUDE + 'Transfer has failed.\u001b[0m');
         }
     };
 
@@ -95,32 +263,34 @@ export default () => {
     const handlePowerChangeEvent = (state: string) =>
         terminal.writeln(TERMINAL_PRELUDE + 'Server marked as ' + state + '...\u001b[0m');
 
+    const dispatchCommand = () => {
+        const inputEl = inputRef.current;
+        if (!inputEl) return;
+        const command = inputEl.value;
+        if (!command.length) return;
+
+        setHistory((prevHistory) => [command, ...prevHistory!].slice(0, 32));
+        setHistoryIndex(-1);
+        instance && instance.send('send command', command);
+        inputEl.value = '';
+    };
+
     const handleCommandKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'ArrowUp') {
             const newIndex = Math.min(historyIndex + 1, history!.length - 1);
-
             setHistoryIndex(newIndex);
             e.currentTarget.value = history![newIndex] || '';
-
-            // By default up arrow will also bring the cursor to the start of the line,
-            // so we'll preventDefault to keep it at the end.
             e.preventDefault();
         }
 
         if (e.key === 'ArrowDown') {
             const newIndex = Math.max(historyIndex - 1, -1);
-
             setHistoryIndex(newIndex);
             e.currentTarget.value = history![newIndex] || '';
         }
 
-        const command = e.currentTarget.value;
-        if (e.key === 'Enter' && command.length > 0) {
-            setHistory((prevHistory) => [command, ...prevHistory!].slice(0, 32));
-            setHistoryIndex(-1);
-
-            instance && instance.send('send command', command);
-            e.currentTarget.value = '';
+        if (e.key === 'Enter' && e.currentTarget.value.length > 0) {
+            dispatchCommand();
         }
     };
 
@@ -134,14 +304,11 @@ export default () => {
             terminal.loadAddon(scrollDownHelperAddon);
 
             terminal.open(ref.current);
-
-            // Activate Unicode 11 for proper emoji and special character width handling
             terminal.unicode.activeVersion = '11';
 
             fitAddon.fit();
             searchBar.addNewStyle(zIndex);
 
-            // Add support for capturing keys
             terminal.attachCustomKeyEventHandler((e: KeyboardEvent) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
                     document.execCommand('copy');
@@ -157,6 +324,14 @@ export default () => {
             });
         }
     }, [terminal, connected]);
+
+    useEffect(() => {
+        terminal.setOption('fontFamily', resolveEditorFontStack(preferences.editorFont));
+        terminal.setOption('fontSize', Math.max(11, preferences.editorFontSize - 1));
+        if (terminal.element) {
+            fitAddon.fit();
+        }
+    }, [terminal, fitAddon, preferences.editorFont, preferences.editorFontSize]);
 
     useEventListener(
         'resize',
@@ -179,7 +354,6 @@ export default () => {
         };
 
         if (connected && instance) {
-            // Do not clear the console if the server is being transferred.
             if (!isTransferring) {
                 terminal.clear();
             }
@@ -200,37 +374,65 @@ export default () => {
     }, [connected, instance]);
 
     return (
-        <div className={classNames(styles.terminal, 'relative')}>
+        <ConsoleCard className={styles.terminal}>
             <SpinnerOverlay visible={!connected} size={'large'} />
-            <div
-                className={classNames(styles.container, styles.overflows_container, { 'rounded-b': !canSendCommands })}
-            >
-                <div className={'h-full'}>
-                    <div id={styles.terminal} ref={ref} />
-                </div>
-            </div>
+            <TopBar>
+                <TopLeft>
+                    <ConnDot $connected={connected} />
+                    <TopTitle>Console</TopTitle>
+                    <ContainerTag>{serverId}</ContainerTag>
+                </TopLeft>
+                <TopActions>
+                    <IconBtn
+                        type={'button'}
+                        title={'Search logs (Ctrl+F)'}
+                        aria-label={'Search console logs'}
+                        data-luminol-ripple='false'
+                        onClick={() => searchBar.show()}
+                    >
+                        <LuminolIcon icon={Search} size={13.5} reducedMotion={'always'} />
+                    </IconBtn>
+                    <IconBtn
+                        type={'button'}
+                        title={'Clear console view'}
+                        aria-label={'Clear console'}
+                        data-luminol-ripple='false'
+                        onClick={() => terminal.clear()}
+                    >
+                        <LuminolIcon icon={Trash2} size={13.5} reducedMotion={'always'} />
+                    </IconBtn>
+                </TopActions>
+            </TopBar>
+            <ViewportBox>
+                <div id={styles.terminal} ref={ref} style={{ height: '100%' }} />
+            </ViewportBox>
             {canSendCommands && (
-                <div className={classNames('relative', styles.overflows_container)}>
-                    <input
-                        className={classNames('peer', styles.command_input)}
+                <CommandBar>
+                    <PromptGlyph aria-hidden={'true'}>
+                        <LuminolIcon icon={ChevronsRight} size={15} reducedMotion={'always'} />
+                    </PromptGlyph>
+                    <CommandField
+                        ref={inputRef}
                         type={'text'}
-                        placeholder={'Type a command...'}
+                        placeholder={'Type a server command…'}
                         aria-label={'Console command input.'}
                         disabled={!instance || !connected}
                         onKeyDown={handleCommandKeyDown}
                         autoCorrect={'off'}
                         autoCapitalize={'none'}
                     />
-                    <div
-                        className={classNames(
-                            'text-gray-100 peer-focus:text-gray-50 peer-focus:animate-pulse',
-                            styles.command_icon
-                        )}
+                    <SendCommandBtn
+                        type={'button'}
+                        title={'Send command'}
+                        aria-label={'Send command'}
+                        disabled={!instance || !connected}
+                        data-luminol-ripple='false'
+                        onClick={dispatchCommand}
                     >
-                        <LuminolIcon icon={ChevronsRight} size={16} />
-                    </div>
-                </div>
+                        <LuminolIcon icon={CornerDownLeft} size={14} reducedMotion={'always'} />
+                    </SendCommandBtn>
+                </CommandBar>
             )}
-        </div>
+        </ConsoleCard>
     );
 };

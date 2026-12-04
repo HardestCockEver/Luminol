@@ -25,7 +25,7 @@ class BackupManager
     /**
      * The registered custom driver creators.
      */
-    protected array $customCreators;
+    protected array $customCreators = [];
 
     /**
      * BackupManager constructor.

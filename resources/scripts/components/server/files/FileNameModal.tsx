@@ -5,8 +5,8 @@ import { object, string } from 'yup';
 import Field from '@/components/elements/Field';
 import { ServerContext } from '@/state/server';
 import { join } from 'pathe';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import styled from 'styled-components/macro';
+import { Button } from '@/components/elements/button/index';
 
 type Props = RequiredModalProps & {
     onFileNamed: (name: string) => void;
@@ -15,6 +15,36 @@ type Props = RequiredModalProps & {
 interface Values {
     fileName: string;
 }
+
+const ModalHeader = styled.div`
+    margin: 0 28px 14px 0;
+
+    h3 {
+        margin: 0;
+        color: var(--luminol-text, #ededed);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    p {
+        margin: 4px 0 0;
+        color: var(--luminol-text-muted, #a3a3a3);
+        font-size: 13px;
+        line-height: 18px;
+    }
+`;
+
+const ActionFooter = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--luminol-border-subtle, #2a2a2a);
+`;
 
 export default ({ onFileNamed, onDismissed, ...props }: Props) => {
     const directory = ServerContext.useStoreState((state) => state.files.directory);
@@ -32,28 +62,32 @@ export default ({ onFileNamed, onDismissed, ...props }: Props) => {
                 fileName: string().required().min(1),
             })}
         >
-            {({ resetForm }) => (
-                <Modal
-                    onDismissed={() => {
-                        resetForm();
-                        onDismissed();
-                    }}
-                    {...props}
-                >
-                    <Form>
-                        <Field
-                            id={'fileName'}
-                            name={'fileName'}
-                            label={'File Name'}
-                            description={'Enter the name that this file should be saved as.'}
-                            autoFocus
-                        />
-                        <div css={tw`mt-6 text-right`}>
-                            <Button type={'submit'}>Create File</Button>
-                        </div>
-                    </Form>
-                </Modal>
-            )}
+            {({ resetForm, values }) => {
+                const handleClose = () => {
+                    resetForm();
+                    onDismissed();
+                };
+
+                return (
+                    <Modal onDismissed={handleClose} {...props}>
+                        <Form style={{ margin: 0 }}>
+                            <ModalHeader>
+                                <h3>Create File</h3>
+                                <p>Enter the name that this file should be saved as.</p>
+                            </ModalHeader>
+                            <Field id={'fileName'} name={'fileName'} label={'File Name'} autoFocus />
+                            <ActionFooter>
+                                <Button.Text type={'button'} onClick={handleClose}>
+                                    Cancel
+                                </Button.Text>
+                                <Button type={'submit'} disabled={!values.fileName.trim()}>
+                                    Create File
+                                </Button>
+                            </ActionFooter>
+                        </Form>
+                    </Modal>
+                );
+            }}
         </Formik>
     );
 };

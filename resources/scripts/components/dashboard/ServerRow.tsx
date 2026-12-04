@@ -1,14 +1,12 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
-import { Cpu, EthernetPort, HardDrive, MemoryStick, Server as ServerIcon } from 'lucide';
+import React, { useEffect, useRef, useState } from 'react';
+import { Cpu, HardDrive, MemoryStick, Server as ServerIcon } from 'lucide';
 import { Link } from 'react-router-dom';
 import { Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerPowerState, ServerStats } from '@/api/server/getServerResourceUsage';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
-import tw from 'twin.macro';
-import GreyRowBox from '@/components/elements/GreyRowBox';
 import Spinner from '@/components/elements/Spinner';
+import SensitiveIp from '@/components/elements/SensitiveIp';
 import styled from 'styled-components/macro';
-import isEqual from 'react-fast-compare';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import type { IconInput } from '@/components/luminol/types';
 
@@ -16,37 +14,248 @@ import type { IconInput } from '@/components/luminol/types';
 // than the more faded default style.
 const isAlarmState = (current: number, limit: number): boolean => limit > 0 && current / (limit * 1024 * 1024) >= 0.9;
 
-const Icon = memo(
-    ({ icon, $alarm, size = 16 }: { icon: IconInput; $alarm: boolean; size?: number }) => (
-        <LuminolIcon icon={icon} size={size} className={$alarm ? 'text-red-400' : 'text-neutral-500'} />
-    ),
-    isEqual
+const clampPercent = (fraction: number): number => Math.min(1, Math.max(0, fraction)) * 100;
+
+const getStatusMeta = (status: ServerPowerState | undefined): { color: string; label?: string } => {
+    if (!status) {
+        return { color: '#525252' };
+    }
+    if (status === 'running') {
+        return { color: '#22c55e', label: 'Running' };
+    }
+    if (status === 'offline') {
+        return { color: '#ef4444', label: 'Offline' };
+    }
+
+    return {
+        color: '#f59e0b',
+        label: status.charAt(0).toUpperCase() + status.slice(1),
+    };
+};
+
+const Card = styled(Link)`
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    min-height: 100%;
+    background: var(--luminol-surface, #1c1c1c);
+    border: 1px solid var(--luminol-border-subtle, #2a2a2a);
+    border-radius: 10px;
+    color: var(--luminol-text, #ededed);
+    text-decoration: none;
+    transition: border-color 150ms ease, background 150ms ease;
+
+    &:hover {
+        border-color: var(--luminol-border, #3a3a3a);
+        background: var(--luminol-hover, #1f1f1f);
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgba(var(--luminol-primary-rgb), 0.5);
+        outline-offset: 2px;
+    }
+`;
+
+const Header = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+`;
+
+const IconTile = styled.div`
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--luminol-hover, #242424);
+    color: var(--luminol-text-secondary, #a3a3a3);
+`;
+
+const Identity = styled.div`
+    flex: 1;
+    min-width: 0;
+`;
+
+const ServerName = styled.p`
+    margin: 0;
+    color: var(--luminol-text, #ededed);
+    font-size: calc(var(--luminol-ui-font-size, 13px) + 1px);
+    font-weight: 500;
+    line-height: 20px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+`;
+
+const AllocationText = styled.p`
+    margin: -2px -9px -4px;
+    padding: 4px 9px;
+    color: var(--luminol-text-secondary, #a3a3a3);
+    font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    font-size: 12px;
+    line-height: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+`;
+
+const StatusPill = styled.div`
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+    color: var(--luminol-text-secondary, #a3a3a3);
+    font-size: 11px;
+    line-height: 14px;
+    white-space: nowrap;
+`;
+
+const StatusDot = styled.span<{ $color: string }>`
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: ${(props) => props.$color};
+`;
+
+const Description = styled.p`
+    margin: 0;
+    color: var(--luminol-text-secondary, #a3a3a3);
+    font-size: 12px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+`;
+
+const Footer = styled.div`
+    margin-top: auto;
+    border-top: 1px solid var(--luminol-border-subtle, #262626);
+    padding-top: 10px;
+`;
+
+const CenteredState = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+`;
+
+const StatePill = styled.span<{ $tone: 'danger' | 'warning' | 'neutral' }>`
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    border-radius: 6px;
+    padding: 2px 8px;
+    background: ${(props) =>
+        props.$tone === 'danger'
+            ? 'rgba(239, 68, 68, 0.15)'
+            : props.$tone === 'warning'
+            ? 'rgba(245, 158, 11, 0.15)'
+            : 'var(--luminol-hover, #262626)'};
+    color: ${(props) =>
+        props.$tone === 'danger'
+            ? '#ef4444'
+            : props.$tone === 'warning'
+            ? '#d97706'
+            : 'var(--luminol-text-secondary, #d4d4d4)'};
+`;
+
+const MetricsList = styled.div`
+    display: grid;
+    gap: 8px;
+`;
+
+const MetricItem = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+`;
+
+const MetricLine = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+`;
+
+const MetricLabel = styled.span`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--luminol-text-secondary, #a3a3a3);
+
+    svg {
+        color: var(--luminol-text-muted, #737373);
+        flex: none;
+    }
+`;
+
+const MetricValue = styled.span<{ $alarm?: boolean }>`
+    color: ${(props) => (props.$alarm ? '#ef4444' : 'var(--luminol-text, #ededed)')};
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+`;
+
+const MetricLimit = styled.span`
+    color: var(--luminol-text-muted, #737373);
+    margin-left: 3px;
+`;
+
+const BarTrack = styled.div`
+    height: 3px;
+    width: 100%;
+    background: var(--luminol-hover, #262626);
+    border-radius: 999px;
+    overflow: hidden;
+`;
+
+const BarFill = styled.div<{ $percent: number; $alarm?: boolean }>`
+    height: 100%;
+    width: ${(props) => `${props.$percent}%`};
+    background: ${(props) => (props.$alarm ? '#ef4444' : 'var(--luminol-primary)')};
+    border-radius: 999px;
+    transition: width 200ms ease;
+`;
+
+interface MetricRowProps {
+    icon: IconInput;
+    label: string;
+    value: string;
+    limitLabel: string;
+    alarm: boolean;
+    fraction: number | null;
+}
+
+const MetricRow = ({ icon, label, value, limitLabel, alarm, fraction }: MetricRowProps) => (
+    <MetricItem>
+        <MetricLine>
+            <MetricLabel>
+                <LuminolIcon icon={icon} size={13} reducedMotion={'always'} />
+                {label}
+            </MetricLabel>
+            <MetricValue $alarm={alarm}>
+                {value}
+                <MetricLimit>/ {limitLabel}</MetricLimit>
+            </MetricValue>
+        </MetricLine>
+        {fraction !== null && (
+            <BarTrack>
+                <BarFill $percent={clampPercent(fraction)} $alarm={alarm} />
+            </BarTrack>
+        )}
+    </MetricItem>
 );
-
-const IconDescription = styled.p<{ $alarm: boolean }>`
-    ${tw`text-sm ml-2`};
-    ${(props) => (props.$alarm ? tw`text-white` : tw`text-neutral-400`)};
-`;
-
-const StatusIndicatorBox = styled(GreyRowBox)<{ $status: ServerPowerState | undefined }>`
-    ${tw`grid grid-cols-12 gap-4 relative`};
-
-    & .status-bar {
-        ${tw`w-2 bg-red-500 absolute right-0 z-20 rounded-full m-1 opacity-50 transition-all duration-150`};
-        height: calc(100% - 0.5rem);
-
-        ${({ $status }) =>
-            !$status || $status === 'offline'
-                ? tw`bg-red-500`
-                : $status === 'running'
-                ? tw`bg-green-500`
-                : tw`bg-yellow-500`};
-    }
-
-    &:hover .status-bar {
-        ${tw`opacity-75`};
-    }
-`;
 
 type Timer = ReturnType<typeof setInterval>;
 
@@ -89,50 +298,43 @@ export default ({ server, className }: { server: Server; className?: string }) =
     const memoryLimit = server.limits.memory !== 0 ? bytesToString(mbToBytes(server.limits.memory)) : 'Unlimited';
     const cpuLimit = server.limits.cpu !== 0 ? server.limits.cpu + ' %' : 'Unlimited';
 
+    const defaultAllocation = server.allocations.find((alloc) => alloc.isDefault);
+    const allocationAddress = defaultAllocation
+        ? `${defaultAllocation.alias || ip(defaultAllocation.ip)}:${defaultAllocation.port}`
+        : undefined;
+    const statusMeta = getStatusMeta(stats?.status);
+
     return (
-        <StatusIndicatorBox as={Link} to={`/server/${server.id}`} className={className} $status={stats?.status}>
-            <div css={tw`flex items-center col-span-12 sm:col-span-5 lg:col-span-6`}>
-                <div className={'icon mr-4'}>
-                    <LuminolIcon icon={ServerIcon} size={20} />
-                </div>
-                <div>
-                    <p css={tw`text-lg break-words`}>{server.name}</p>
-                    {!!server.description && (
-                        <p css={tw`text-sm text-neutral-300 break-words line-clamp-2`}>{server.description}</p>
+        <Card to={`/server/${server.id}`} className={className}>
+            <Header>
+                <IconTile aria-hidden={'true'}>
+                    <LuminolIcon icon={ServerIcon} size={16} reducedMotion={'always'} />
+                </IconTile>
+                <Identity>
+                    <ServerName>{server.name}</ServerName>
+                    {allocationAddress && (
+                        <AllocationText>
+                            <SensitiveIp value={allocationAddress} />
+                        </AllocationText>
                     )}
-                </div>
-            </div>
-            <div css={tw`flex-1 ml-4 lg:block lg:col-span-2 hidden`}>
-                <div css={tw`flex justify-center`}>
-                    <LuminolIcon icon={EthernetPort} size={16} className={'text-neutral-500'} />
-                    <p css={tw`text-sm text-neutral-400 ml-2`}>
-                        {server.allocations
-                            .filter((alloc) => alloc.isDefault)
-                            .map((allocation) => (
-                                <React.Fragment key={allocation.ip + allocation.port.toString()}>
-                                    {allocation.alias || ip(allocation.ip)}:{allocation.port}
-                                </React.Fragment>
-                            ))}
-                    </p>
-                </div>
-            </div>
-            <div css={tw`hidden col-span-7 lg:col-span-4 sm:flex items-baseline justify-center`}>
+                </Identity>
+                <StatusPill>
+                    <StatusDot $color={statusMeta.color} />
+                    {statusMeta.label && <span>{statusMeta.label}</span>}
+                </StatusPill>
+            </Header>
+            {!!server.description && <Description>{server.description}</Description>}
+            <Footer>
                 {!stats || isSuspended || server.isNodeUnderMaintenance ? (
-                    isSuspended ? (
-                        <div css={tw`flex-1 text-center`}>
-                            <span css={tw`bg-red-500 rounded px-2 py-1 text-red-100 text-xs`}>
+                    <CenteredState>
+                        {isSuspended ? (
+                            <StatePill $tone={'danger'}>
                                 {server.status === 'suspended' ? 'Suspended' : 'Connection Error'}
-                            </span>
-                        </div>
-                    ) : server.isNodeUnderMaintenance ? (
-                        <div css={tw`flex-1 text-center`}>
-                            <span css={tw`bg-yellow-500 rounded px-2 py-1 text-yellow-100 text-xs`}>
-                                Under Maintenance
-                            </span>
-                        </div>
-                    ) : server.isTransferring || server.status ? (
-                        <div css={tw`flex-1 text-center`}>
-                            <span css={tw`bg-neutral-500 rounded px-2 py-1 text-neutral-100 text-xs`}>
+                            </StatePill>
+                        ) : server.isNodeUnderMaintenance ? (
+                            <StatePill $tone={'warning'}>Under Maintenance</StatePill>
+                        ) : server.isTransferring || server.status ? (
+                            <StatePill $tone={'neutral'}>
                                 {server.isTransferring
                                     ? 'Transferring'
                                     : server.status === 'installing'
@@ -140,44 +342,46 @@ export default ({ server, className }: { server: Server; className?: string }) =
                                     : server.status === 'restoring_backup'
                                     ? 'Restoring Backup'
                                     : 'Unavailable'}
-                            </span>
-                        </div>
-                    ) : (
-                        <Spinner size={'small'} />
-                    )
+                            </StatePill>
+                        ) : (
+                            <Spinner size={'small'} />
+                        )}
+                    </CenteredState>
                 ) : (
-                    <React.Fragment>
-                        <div css={tw`flex-1 ml-4 sm:block hidden`}>
-                            <div css={tw`flex justify-center`}>
-                                <Icon icon={Cpu} $alarm={alarms.cpu} size={16} />
-                                <IconDescription $alarm={alarms.cpu}>
-                                    {stats.cpuUsagePercent.toFixed(2)} %
-                                </IconDescription>
-                            </div>
-                            <p css={tw`text-xs text-neutral-600 text-center mt-1`}>of {cpuLimit}</p>
-                        </div>
-                        <div css={tw`flex-1 ml-4 sm:block hidden`}>
-                            <div css={tw`flex justify-center`}>
-                                <Icon icon={MemoryStick} $alarm={alarms.memory} size={16} />
-                                <IconDescription $alarm={alarms.memory}>
-                                    {bytesToString(stats.memoryUsageInBytes)}
-                                </IconDescription>
-                            </div>
-                            <p css={tw`text-xs text-neutral-600 text-center mt-1`}>of {memoryLimit}</p>
-                        </div>
-                        <div css={tw`flex-1 ml-4 sm:block hidden`}>
-                            <div css={tw`flex justify-center`}>
-                                <Icon icon={HardDrive} $alarm={alarms.disk} size={16} />
-                                <IconDescription $alarm={alarms.disk}>
-                                    {bytesToString(stats.diskUsageInBytes)}
-                                </IconDescription>
-                            </div>
-                            <p css={tw`text-xs text-neutral-600 text-center mt-1`}>of {diskLimit}</p>
-                        </div>
-                    </React.Fragment>
+                    <MetricsList>
+                        <MetricRow
+                            icon={Cpu}
+                            label={'CPU'}
+                            value={`${stats.cpuUsagePercent.toFixed(1)}%`}
+                            limitLabel={cpuLimit}
+                            alarm={alarms.cpu}
+                            fraction={server.limits.cpu > 0 ? stats.cpuUsagePercent / server.limits.cpu : null}
+                        />
+                        <MetricRow
+                            icon={MemoryStick}
+                            label={'Memory'}
+                            value={bytesToString(stats.memoryUsageInBytes)}
+                            limitLabel={memoryLimit}
+                            alarm={alarms.memory}
+                            fraction={
+                                server.limits.memory > 0
+                                    ? stats.memoryUsageInBytes / mbToBytes(server.limits.memory)
+                                    : null
+                            }
+                        />
+                        <MetricRow
+                            icon={HardDrive}
+                            label={'Disk'}
+                            value={bytesToString(stats.diskUsageInBytes)}
+                            limitLabel={diskLimit}
+                            alarm={alarms.disk}
+                            fraction={
+                                server.limits.disk > 0 ? stats.diskUsageInBytes / mbToBytes(server.limits.disk) : null
+                            }
+                        />
+                    </MetricsList>
                 )}
-            </div>
-            <div className={'status-bar'} />
-        </StatusIndicatorBox>
+            </Footer>
+        </Card>
     );
 };

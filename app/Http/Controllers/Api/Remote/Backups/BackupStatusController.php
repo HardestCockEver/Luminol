@@ -69,11 +69,12 @@ class BackupStatusController extends Controller
                 'completed_at' => CarbonImmutable::now(),
             ])->save();
 
-            // Check if we are using the s3 backup adapter. If so, make sure we mark the backup as
-            // being completed in S3 correctly.
-            $adapter = $this->backupManager->adapter();
-            if ($adapter instanceof S3Filesystem) {
-                $this->completeMultipartUpload($model, $adapter, $successful, $request->input('parts'));
+            // Check if this backup uses an S3 adapter. If so, complete or abort its multipart upload.
+            if ($model->disk === Backup::ADAPTER_AWS_S3) {
+                $adapter = $this->backupManager->adapter($model->getBackupDiskKey());
+                if ($adapter instanceof S3Filesystem) {
+                    $this->completeMultipartUpload($model, $adapter, $successful, $request->input('parts'));
+                }
             }
         });
 
@@ -134,7 +135,7 @@ class BackupStatusController extends Controller
 
         $params = [
             'Bucket' => $adapter->getBucket(),
-            'Key' => sprintf('%s/%s.tar.gz', $backup->server->uuid, $backup->uuid),
+            'Key' => $backup->getS3ObjectKey(),
             'UploadId' => $backup->upload_id,
         ];
 

@@ -1,10 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { App as AntdApp, ConfigProvider, theme } from 'antd';
 import type { ThemeConfig } from 'antd';
 import { MorphIcon } from 'morphicons/react';
 import type { IconInput } from './types';
 import { css } from 'styled-components/macro';
 import colors from '@/assets/luminol-colors.json';
+import {
+    LuminolPreferencesProvider,
+    resolveUiFontStack,
+    useLuminolPreferences,
+} from '@/components/luminol/LuminolPreferences';
 
 export const LUMINOL_THEME_NAME = 'Luminol';
 
@@ -17,9 +22,9 @@ export const hexToRgb = (hex: string): string => {
 
 const primaryRgb = hexToRgb(colors.accent[500]);
 
-// Avoid the hidden preparation frames before Ant Design's default popup animation.
+// Use an opacity-only CSSMotion name so @rc-component/trigger always runs its prepare/align pass.
 export const luminolDropdownProps = {
-    transitionName: '',
+    transitionName: 'luminol-dropdown-motion',
     mouseEnterDelay: 0,
     mouseLeaveDelay: 0,
 };
@@ -44,16 +49,16 @@ const luminolTheme: ThemeConfig = {
         colorText: colors.text,
         colorTextSecondary: colors.textSecondary,
         colorTextTertiary: colors.textMuted,
-        borderRadius: 14,
-        borderRadiusSM: 10,
-        borderRadiusLG: 18,
-        controlHeight: 42,
+        borderRadius: 8,
+        borderRadiusSM: 6,
+        borderRadiusLG: 10,
+        controlHeight: 38,
         fontFamily: "'Inter Variable', Inter, system-ui, sans-serif",
         wireframe: false,
     },
     components: {
         Button: {
-            borderRadius: 12,
+            borderRadius: 8,
             fontWeight: 500,
             // Typography table: button labels are 13px / 500 / 18px line-height.
             contentFontSize: 13,
@@ -66,14 +71,16 @@ const luminolTheme: ThemeConfig = {
             colorPrimary: colors.accent[500],
             colorPrimaryHover: colors.accent[400],
             colorPrimaryActive: colors.accent[600],
-            primaryShadow: `0 4px 18px rgba(${primaryRgb}, 0.28)`,
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+            dangerShadow: 'none',
         },
         Card: {
             colorBgContainer: colors.container,
             colorBorderSecondary: colors.border,
         },
         Dropdown: {
-            borderRadiusLG: 14,
+            borderRadiusLG: 10,
             paddingBlock: 6,
             motionDurationMid: '0.1s',
         },
@@ -81,13 +88,13 @@ const luminolTheme: ThemeConfig = {
             contentBg: colors.elevated,
             headerBg: 'transparent',
             footerBg: 'transparent',
-            borderRadiusLG: 18,
+            borderRadiusLG: 12,
         },
         Menu: {
             darkItemBg: 'transparent',
             darkItemSelectedBg: `rgba(${primaryRgb}, 0.18)`,
             darkItemHoverBg: 'rgba(255, 255, 255, 0.06)',
-            itemBorderRadius: 10,
+            itemBorderRadius: 6,
             motionDurationMid: '0.1s',
             motionDurationSlow: '0.15s',
         },
@@ -112,7 +119,19 @@ const createRipple = (target: HTMLElement, clientX: number, clientY: number) => 
     }
 
     const rect = target.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 1.25;
+    if (rect.width === 0 || rect.height === 0) {
+        return;
+    }
+
+    const computed = window.getComputedStyle(target);
+    if (computed.overflow !== 'hidden') {
+        target.style.overflow = 'hidden';
+    }
+    if (computed.position === 'static') {
+        target.style.position = 'relative';
+    }
+
+    const size = Math.min(Math.max(rect.width, rect.height), 180);
     const ripple = document.createElement('span');
 
     ripple.className = 'luminol-ripple';
@@ -121,14 +140,31 @@ const createRipple = (target: HTMLElement, clientX: number, clientY: number) => 
     ripple.style.left = `${clientX - rect.left - size / 2}px`;
     ripple.style.top = `${clientY - rect.top - size / 2}px`;
     target.appendChild(ripple);
-    ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+
+    // Closing a popup can cancel its children's animations. Always remove the ripple, even if
+    // animationend never fires while the pre-mounted menu is hidden.
+    const cleanupTimer = window.setTimeout(() => ripple.remove(), 500);
+    const removeRipple = () => {
+        window.clearTimeout(cleanupTimer);
+        ripple.remove();
+    };
+    ripple.addEventListener('animationend', removeRipple, { once: true });
+    ripple.addEventListener('animationcancel', removeRipple, { once: true });
 };
 
 const findRippleTarget = (node: EventTarget | null): HTMLElement | null => {
     if (!(node instanceof Element)) return null;
 
+    if (
+        node.closest(
+            '[data-luminol-ripple="false"], .ant-dropdown, .ant-dropdown-trigger, .ant-select, .ant-select-dropdown, [aria-haspopup="menu"], [aria-haspopup="listbox"], [role="menu"], [role="listbox"], [role="menuitem"], [role="option"]'
+        )
+    ) {
+        return null;
+    }
+
     return node.closest<HTMLElement>(
-        '[data-luminol-ripple], button:not([data-luminol-ripple="false"]), [role="button"], .ant-dropdown-menu-item, .ant-menu-item, .ant-menu-submenu-title, .ant-pagination-item, .ant-pagination-prev, .ant-pagination-next, .ant-tabs-tab, .ant-modal-close'
+        '[data-luminol-ripple="true"], .ant-btn:not([data-luminol-ripple="false"]), .ant-pagination-item, .ant-pagination-prev, .ant-pagination-next, .ant-tabs-tab'
     );
 };
 
@@ -167,6 +203,7 @@ const backdropStyles = css`
         min-height: 100vh;
         isolation: isolate;
         overflow: hidden;
+        overflow: clip;
         background: var(--luminol-background);
     }
 
@@ -181,17 +218,13 @@ const backdropStyles = css`
         z-index: 0;
         border-radius: 50%;
         pointer-events: none;
-        background: rgba(var(--luminol-primary-rgb), 0.32);
+        background: rgba(var(--luminol-primary-rgb), 0.22);
         transform: scale(0);
-        animation: luminol-ripple 550ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+        animation: luminol-ripple 420ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
     }
 
-    button > *:not(.luminol-ripple),
-    [role='button'] > *:not(.luminol-ripple),
-    .ant-btn > *:not(.luminol-ripple),
-    .ant-dropdown-menu-item > *:not(.luminol-ripple),
-    .ant-menu-item > *:not(.luminol-ripple),
-    .ant-menu-submenu-title > *:not(.luminol-ripple) {
+    [data-luminol-ripple='true'] > *:not(.luminol-ripple),
+    .ant-btn > *:not(.luminol-ripple) {
         position: relative;
         z-index: 1;
     }
@@ -199,25 +232,115 @@ const backdropStyles = css`
     @keyframes luminol-ripple {
         0% {
             transform: scale(0);
-            opacity: 0.58;
+            opacity: 0.36;
         }
         100% {
-            transform: scale(4.8);
+            transform: scale(2.4);
             opacity: 0;
         }
     }
 `;
 
+const LuminolThemeInner: React.FC<LuminolProviderProps> = ({ children }) => {
+    const { preferences, resolvedTheme, resolvedHighContrast } = useLuminolPreferences();
+
+    const dynamicTheme = useMemo<ThemeConfig>(() => {
+        const isLight = resolvedTheme === 'light';
+        const uiFontStack = resolveUiFontStack(preferences.uiFont);
+        const uiSize = preferences.uiFontSize;
+
+        if (!isLight) {
+            return {
+                ...luminolTheme,
+                token: {
+                    ...luminolTheme.token,
+                    fontFamily: uiFontStack,
+                    colorBgBase: resolvedHighContrast ? '#0c0c0c' : colors.background,
+                    colorBgContainer: resolvedHighContrast ? '#161616' : colors.container,
+                    colorBgElevated: resolvedHighContrast ? '#1c1c1c' : colors.elevated,
+                    colorBorder: resolvedHighContrast ? '#5c5c5c' : colors.border,
+                    colorText: resolvedHighContrast ? '#ffffff' : colors.text,
+                    colorTextSecondary: resolvedHighContrast ? '#dcdcdc' : colors.textSecondary,
+                    colorTextTertiary: resolvedHighContrast ? '#c2c2c2' : colors.textMuted,
+                },
+                components: {
+                    ...luminolTheme.components,
+                    Button: {
+                        ...luminolTheme.components?.Button,
+                        contentFontSize: uiSize,
+                        contentFontSizeLG: uiSize,
+                        contentFontSizeSM: Math.max(12, uiSize - 1),
+                    },
+                },
+            };
+        }
+
+        return {
+            algorithm: theme.defaultAlgorithm,
+            token: {
+                ...luminolTheme.token,
+                fontFamily: uiFontStack,
+                colorPrimary: colors.accent[600],
+                colorPrimaryHover: colors.accent[500],
+                colorPrimaryActive: colors.accent[700],
+                colorLink: colors.accent[600],
+                colorLinkHover: colors.accent[500],
+                colorLinkActive: colors.accent[700],
+                colorBgBase: resolvedHighContrast ? '#ffffff' : '#f5f5f7',
+                colorBgContainer: '#ffffff',
+                colorBgElevated: '#ffffff',
+                colorBorder: resolvedHighContrast ? '#8e8e98' : '#dcdce2',
+                colorText: resolvedHighContrast ? '#09090b' : '#171717',
+                colorTextSecondary: resolvedHighContrast ? '#27272a' : '#52525b',
+                colorTextTertiary: resolvedHighContrast ? '#3f3f46' : '#71717a',
+            },
+            components: {
+                ...luminolTheme.components,
+                Button: {
+                    ...luminolTheme.components?.Button,
+                    contentFontSize: uiSize,
+                    contentFontSizeLG: uiSize,
+                    contentFontSizeSM: Math.max(12, uiSize - 1),
+                    primaryColor: '#ffffff',
+                    colorPrimary: colors.accent[600],
+                    colorPrimaryHover: colors.accent[500],
+                    colorPrimaryActive: colors.accent[700],
+                },
+                Card: {
+                    colorBgContainer: '#ffffff',
+                    colorBorderSecondary: resolvedHighContrast ? '#8e8e98' : '#dcdce2',
+                },
+                Modal: {
+                    contentBg: '#ffffff',
+                    headerBg: 'transparent',
+                    footerBg: 'transparent',
+                    borderRadiusLG: 12,
+                },
+            },
+        };
+    }, [preferences.uiFont, preferences.uiFontSize, resolvedTheme, resolvedHighContrast]);
+
+    return (
+        <ConfigProvider theme={dynamicTheme} wave={{ disabled: true }}>
+            <AntdApp>
+                <LuminolRippleProvider>
+                    <div
+                        className='luminol-shell'
+                        data-luminol-theme={LUMINOL_THEME_NAME}
+                        data-luminol-mode={resolvedTheme}
+                    >
+                        <div className='luminol-content'>{children}</div>
+                    </div>
+                </LuminolRippleProvider>
+            </AntdApp>
+        </ConfigProvider>
+    );
+};
+
 export const LuminolThemeProvider: React.FC<LuminolProviderProps> = ({ children }) => (
-    <ConfigProvider theme={luminolTheme} wave={{ disabled: true }}>
-        <AntdApp>
-            <LuminolRippleProvider>
-                <div className='luminol-shell' data-luminol-theme={LUMINOL_THEME_NAME}>
-                    <div className='luminol-content'>{children}</div>
-                </div>
-            </LuminolRippleProvider>
-        </AntdApp>
-    </ConfigProvider>
+    <LuminolPreferencesProvider>
+        <LuminolThemeInner>{children}</LuminolThemeInner>
+    </LuminolPreferencesProvider>
 );
 
 export { backdropStyles };

@@ -61,7 +61,11 @@ const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
     return (
         <form id={'enable-totp-form'} onSubmit={submit}>
             <FlashMessageRender byKey={'account:two-step'} className={'mt-4'} />
-            <div className={'flex items-center justify-center w-56 h-56 p-2 bg-gray-50 shadow mx-auto mt-6'}>
+            <div
+                className={
+                    'flex items-center justify-center w-56 h-56 p-2 bg-white rounded-lg border border-gray-600 shadow mx-auto mt-6'
+                }
+            >
                 {!token ? (
                     <Spinner />
                 ) : (
@@ -93,6 +97,8 @@ const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
                 Account Password
             </label>
             <Input.Text
+                id={'totp-password'}
+                autoComplete={'current-password'}
                 variant={Input.Text.Variants.Loose}
                 className={'mt-1'}
                 type={'password'}
@@ -111,7 +117,7 @@ const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
                     delay={100}
                 >
                     <Button
-                        disabled={!token || value.length !== 6 || !password.length}
+                        disabled={submitting || !token || value.length !== 6 || !password.length}
                         type={'submit'}
                         form={'enable-totp-form'}
                     >

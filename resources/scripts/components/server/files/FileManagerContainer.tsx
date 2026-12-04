@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { httpErrorToHuman } from '@/api/http';
 import { CSSTransition } from 'react-transition-group';
 import Spinner from '@/components/elements/Spinner';
@@ -41,6 +41,8 @@ export default () => {
     const setSelectedFiles = ServerContext.useStoreActions((actions) => actions.files.setSelectedFiles);
     const selectedFilesLength = ServerContext.useStoreState((state) => state.files.selectedFiles.length);
     const filesRef = useRef<HTMLDivElement>(null);
+    const [enteringDirectory, setEnteringDirectory] = useState(true);
+    const enteredDirectoryRef = useRef<string | null>(null);
 
     useEffect(() => {
         clearFlashes('files');
@@ -49,8 +51,17 @@ export default () => {
     }, [hash]);
 
     useEffect(() => {
+        enteredDirectoryRef.current = null;
+        setEnteringDirectory(true);
         mutate();
     }, [directory]);
+
+    useEffect(() => {
+        if (!files || enteredDirectoryRef.current === directory) return undefined;
+        enteredDirectoryRef.current = directory;
+        const timer = window.setTimeout(() => setEnteringDirectory(false), 680);
+        return () => window.clearTimeout(timer);
+    }, [files, directory]);
 
     const onSelectAllClick = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSelectedFiles(e.currentTarget.checked ? files?.map((file) => file.name) || [] : []);
@@ -76,7 +87,6 @@ export default () => {
                     />
                     <Can action={'file.create'}>
                         <div className={style.manager_actions}>
-                            <FileManagerStatus />
                             <NewDirectoryButton />
                             <UploadButton />
                             <NavLink to={`/server/${id}/files/new${window.location.hash}`}>
@@ -85,6 +95,9 @@ export default () => {
                         </div>
                     </Can>
                 </div>
+                <Can action={'file.create'}>
+                    <FileManagerStatus />
+                </Can>
             </ErrorBoundary>
             {!files ? (
                 <Spinner size={'large'} centered />
@@ -103,9 +116,14 @@ export default () => {
                                         </p>
                                     </div>
                                 )}
-                                {sortFiles(files.slice(0, 250)).map((file) => (
-                                    <FileObjectRow key={file.key} file={file} />
-                                ))}
+                                <div
+                                    key={directory}
+                                    className={enteringDirectory ? style.directory_entering : undefined}
+                                >
+                                    {sortFiles(files.slice(0, 250)).map((file, i) => (
+                                        <FileObjectRow key={file.key} file={file} index={i} />
+                                    ))}
+                                </div>
                                 <MassActionsBar />
                             </div>
                         </CSSTransition>

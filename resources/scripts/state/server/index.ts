@@ -40,8 +40,8 @@ const server: ServerDataStore = {
     getServer: thunk(async (actions, payload) => {
         const [server, permissions] = await getServer(payload);
 
-        actions.setServer(server);
         actions.setPermissions(permissions);
+        actions.setServer(server);
     }),
 
     setServer: action((state, payload) => {

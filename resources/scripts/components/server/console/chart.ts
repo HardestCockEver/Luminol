@@ -45,16 +45,16 @@ const options: ChartOptions<'line'> = {
             type: 'linear',
             grid: {
                 display: true,
-                color: theme('colors.gray.700'),
+                color: 'rgba(128, 128, 128, 0.14)',
                 drawBorder: false,
             },
             ticks: {
                 display: true,
                 count: 3,
-                color: theme('colors.gray.200'),
+                color: '#8a8a93',
                 font: {
                     family: theme('fontFamily.sans'),
-                    size: 11,
+                    size: 10.5,
                     weight: '400',
                 },
             },
@@ -65,7 +65,8 @@ const options: ChartOptions<'line'> = {
             radius: 0,
         },
         line: {
-            tension: 0.15,
+            tension: 0.34,
+            borderWidth: 1.8,
         },
     },
 };
@@ -91,8 +92,8 @@ function getEmptyData(label: string, sets = 1, callback?: ChartDatasetCallback |
                         fill: true,
                         label,
                         data: Array(20).fill(-5),
-                        borderColor: theme('colors.cyan.400'),
-                        backgroundColor: hexToRgba(theme('colors.cyan.700'), 0.5),
+                        borderColor: '#3399ff',
+                        backgroundColor: hexToRgba('#3399ff', 0.14),
                     },
                     index
                 )
@@ -109,7 +110,7 @@ interface UseChartOptions {
 }
 
 function useChart(label: string, opts?: UseChartOptions) {
-    const options = getOptions(
+    const chartOptions = getOptions(
         typeof opts?.options === 'number' ? { scales: { y: { min: 0, suggestedMax: opts.options } } } : opts?.options
     );
     const [data, setData] = useState(getEmptyData(label, opts?.sets || 1, opts?.callback));
@@ -136,10 +137,10 @@ function useChart(label: string, opts?: UseChartOptions) {
             })
         );
 
-    return { props: { data, options }, push, clear };
+    return { props: { data, options: chartOptions }, push, clear };
 }
 
-function useChartTickLabel(label: string, max: number, tickLabel: string, roundTo?: number) {
+function useChartTickLabel(label: string, max: number, tickLabel: string, roundTo?: number, accentHex = '#3399ff') {
     return useChart(label, {
         sets: 1,
         options: {
@@ -153,6 +154,13 @@ function useChartTickLabel(label: string, max: number, tickLabel: string, roundT
                     },
                 },
             },
+        },
+        callback(opts) {
+            return {
+                ...opts,
+                borderColor: accentHex,
+                backgroundColor: hexToRgba(accentHex, 0.14),
+            };
         },
     });
 }

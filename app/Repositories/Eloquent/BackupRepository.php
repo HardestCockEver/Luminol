@@ -23,6 +23,7 @@ class BackupRepository extends EloquentRepository
         return $this->getBuilder()
             ->withTrashed()
             ->where('server_id', $server)
+            ->where('is_system', false)
             ->where(function ($query) {
                 $query->whereNull('completed_at')
                     ->orWhere('is_successful', '=', true);
@@ -39,9 +40,11 @@ class BackupRepository extends EloquentRepository
      */
     public function getNonFailedBackups(Server $server): HasMany
     {
-        return $server->backups()->where(function ($query) {
-            $query->whereNull('completed_at')
-                ->orWhere('is_successful', true);
-        });
+        return $server->backups()
+            ->where('is_system', false)
+            ->where(function ($query) {
+                $query->whereNull('completed_at')
+                    ->orWhere('is_successful', true);
+            });
     }
 }

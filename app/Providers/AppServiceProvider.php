@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
             'database' => Models\Database::class,
             'egg' => Models\Egg::class,
             'egg_variable' => Models\EggVariable::class,
+            'passkey' => Models\UserPasskey::class,
             'schedule' => Models\Schedule::class,
             'server' => Models\Server::class,
             'ssh_key' => Models\UserSSHKey::class,

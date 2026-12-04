@@ -7,10 +7,20 @@ interface Props {
     title?: string;
     children: string;
     type?: FlashMessageType;
+    closable?: boolean;
+    onClose?: () => void;
 }
 
-const MessageBox = ({ title, children, type = 'info' }: Props) => (
-    <Alert className={'luminol-message-box'} type={type} message={title} description={children} showIcon />
+const MessageBox = ({ title, children, type = 'info', closable = false, onClose }: Props) => (
+    <Alert
+        className={'luminol-message-box'}
+        type={type}
+        message={title}
+        description={children}
+        showIcon
+        closable={closable}
+        onClose={onClose}
+    />
 );
 MessageBox.displayName = 'MessageBox';
 

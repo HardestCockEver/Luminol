@@ -12,6 +12,7 @@ import Label from '@/components/elements/Label';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import isEqual from 'react-fast-compare';
 import CopyOnClick from '@/components/elements/CopyOnClick';
+import SensitiveIp from '@/components/elements/SensitiveIp';
 import { ip } from '@/lib/formatters';
 import { Button } from '@/components/elements/button/index';
 
@@ -26,14 +27,12 @@ export default () => {
         <ServerContentBlock title={'Settings'}>
             <FlashMessageRender byKey={'settings'} css={tw`mb-4`} />
             <div css={tw`md:flex`}>
-                <div css={tw`w-full md:flex-1 md:mr-10`}>
+                <div css={tw`w-full md:flex-1 md:mr-6`}>
                     <Can action={'file.sftp'}>
-                        <TitledGreyBox title={'SFTP Details'} css={tw`mb-6 md:mb-10`}>
+                        <TitledGreyBox title={'SFTP Details'} css={tw`mb-6`}>
                             <div>
                                 <Label>Server Address</Label>
-                                <CopyOnClick text={`sftp://${ip(sftp.ip)}:${sftp.port}`}>
-                                    <Input type={'text'} value={`sftp://${ip(sftp.ip)}:${sftp.port}`} readOnly />
-                                </CopyOnClick>
+                                <SensitiveIp value={`sftp://${ip(sftp.ip)}:${sftp.port}`} asInput />
                             </div>
                             <div css={tw`mt-6`}>
                                 <Label>Username</Label>
@@ -57,7 +56,7 @@ export default () => {
                             </div>
                         </TitledGreyBox>
                     </Can>
-                    <TitledGreyBox title={'Debug Information'} css={tw`mb-6 md:mb-10`}>
+                    <TitledGreyBox title={'Debug Information'} css={tw`mb-6`}>
                         <div css={tw`flex items-center justify-between text-sm`}>
                             <p>Node</p>
                             <code css={tw`font-mono bg-neutral-900 rounded py-1 px-2`}>{node}</code>
@@ -72,7 +71,7 @@ export default () => {
                 </div>
                 <div css={tw`w-full mt-6 md:flex-1 md:mt-0`}>
                     <Can action={'settings.rename'}>
-                        <div css={tw`mb-6 md:mb-10`}>
+                        <div css={tw`mb-6`}>
                             <RenameServerBox />
                         </div>
                     </Can>

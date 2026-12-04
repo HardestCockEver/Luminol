@@ -1,17 +1,31 @@
 const defaultTheme = require('tailwindcss/defaultTheme');
 const luminol = require('./resources/scripts/assets/luminol-colors.json');
 
+// Legacy client utilities use gray/neutral interchangeably; keep both achromatic and
+// aligned with the component palette so older screens do not retain blue-gray surfaces.
+const withLuminolVar = (varName) => ({ opacityVariable, opacityValue }) => {
+    if (opacityValue !== undefined) {
+        return `rgba(var(${varName}), ${opacityValue})`;
+    }
+    if (opacityVariable !== undefined) {
+        return `rgba(var(${varName}), var(${opacityVariable}, 1))`;
+    }
+    return `rgb(var(${varName}))`;
+};
+
+// Dynamic semantic gray/neutral scale: dark-first by default, inverted cleanly in Light Mode via GlobalStylesheet.
 const gray = {
-    50: 'hsl(216, 33%, 97%)',
-    100: 'hsl(214, 15%, 91%)',
-    200: 'hsl(210, 16%, 82%)',
-    300: 'hsl(211, 13%, 65%)',
-    400: 'hsl(211, 10%, 53%)',
-    500: 'hsl(211, 12%, 43%)',
-    600: 'hsl(209, 14%, 37%)',
-    700: 'hsl(209, 18%, 30%)',
-    800: 'hsl(209, 20%, 25%)',
-    900: 'hsl(210, 24%, 16%)',
+    50: withLuminolVar('--luminol-gray-50'),
+    100: withLuminolVar('--luminol-gray-100'),
+    200: withLuminolVar('--luminol-gray-200'),
+    300: withLuminolVar('--luminol-gray-300'),
+    400: withLuminolVar('--luminol-gray-400'),
+    500: withLuminolVar('--luminol-gray-500'),
+    600: withLuminolVar('--luminol-gray-600'),
+    700: withLuminolVar('--luminol-gray-700'),
+    800: withLuminolVar('--luminol-gray-800'),
+    900: withLuminolVar('--luminol-gray-900'),
+    950: withLuminolVar('--luminol-gray-950'),
 };
 
 module.exports = {

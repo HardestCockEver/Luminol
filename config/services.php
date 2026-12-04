@@ -33,4 +33,10 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+
+    'luminol_ai' => [
+        'base_url' => env('LUMINOL_AI_BASE_URL', 'https://api.openai.com/v1'),
+        'api_key' => env('LUMINOL_AI_API_KEY', ''),
+        'model' => env('LUMINOL_AI_MODEL', 'gpt-4o-mini'),
+    ],
 ];

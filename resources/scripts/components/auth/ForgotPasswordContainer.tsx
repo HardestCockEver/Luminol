@@ -8,7 +8,6 @@ import { useStoreState } from 'easy-peasy';
 import Field from '@/components/elements/Field';
 import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
-import tw from 'twin.macro';
 import Button from '@/components/elements/Button';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
@@ -77,12 +76,23 @@ export default () => {
                         Enter your login email and we&apos;ll send a <strong>6-digit verification code</strong> to set a
                         new password.
                     </p>
-                    <Field light label={'Email'} name={'email'} type={'email'} autoComplete={'email'} />
-                    <div css={tw`mt-6`}>
-                        <Button type={'submit'} size={'xlarge'} disabled={isSubmitting} isLoading={isSubmitting}>
-                            Send verification code
-                        </Button>
+                    <div className={'luminol-auth-field'}>
+                        <Field
+                            light
+                            id={'reset-email'}
+                            label={'Email address'}
+                            placeholder={'Email address'}
+                            name={'email'}
+                            type={'email'}
+                            autoComplete={'email'}
+                            autoCapitalize={'none'}
+                            spellCheck={false}
+                            disabled={isSubmitting}
+                        />
                     </div>
+                    <Button type={'submit'} size={'xlarge'} disabled={isSubmitting} isLoading={isSubmitting}>
+                        Send verification code
+                    </Button>
                     {recaptchaEnabled && (
                         <Reaptcha
                             ref={ref}
@@ -98,13 +108,8 @@ export default () => {
                             }}
                         />
                     )}
-                    <div css={tw`mt-6 text-center`}>
-                        <Link
-                            to={'/auth/login'}
-                            css={tw`text-base text-neutral-500 tracking-wide no-underline hover:text-neutral-700`}
-                        >
-                            ← Back to login
-                        </Link>
+                    <div className={'luminol-auth-back'}>
+                        <Link to={'/auth/login'}>Back to login</Link>
                     </div>
                 </LoginFormContainer>
             )}

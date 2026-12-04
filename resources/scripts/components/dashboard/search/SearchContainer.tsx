@@ -14,13 +14,13 @@ const SearchButton = styled(Button)`
     min-width: 3rem;
     height: 3rem;
     margin-left: 0.25rem;
-    color: #cbd5e1 !important;
-    border-radius: 12px !important;
+    color: var(--luminol-text-secondary) !important;
+    border-radius: 8px !important;
 
     &:hover,
     &:focus-visible {
-        color: #f8fafc !important;
-        background: rgba(var(--luminol-primary-rgb), 0.16) !important;
+        color: var(--luminol-text) !important;
+        background: var(--luminol-hover) !important;
     }
 `;
 

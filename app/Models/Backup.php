@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property string $uuid
  * @property bool $is_successful
  * @property bool $is_locked
+ * @property bool $is_system
  * @property string $name
  * @property string[] $ignored_files
  * @property string $disk
@@ -48,6 +49,7 @@ class Backup extends Model implements Identifiable
         'id' => 'int',
         'is_successful' => 'bool',
         'is_locked' => 'bool',
+        'is_system' => 'bool',
         'ignored_files' => 'array',
         'bytes' => 'int',
         'completed_at' => 'datetime',
@@ -56,6 +58,7 @@ class Backup extends Model implements Identifiable
     protected $attributes = [
         'is_successful' => false,
         'is_locked' => false,
+        'is_system' => false,
         'checksum' => null,
         'bytes' => 0,
         'upload_id' => null,
@@ -68,6 +71,7 @@ class Backup extends Model implements Identifiable
         'uuid' => 'required|uuid',
         'is_successful' => 'boolean',
         'is_locked' => 'boolean',
+        'is_system' => 'boolean',
         'name' => 'required|string',
         'ignored_files' => 'array',
         'disk' => 'required|string',
@@ -75,6 +79,18 @@ class Backup extends Model implements Identifiable
         'bytes' => 'numeric',
         'upload_id' => 'nullable|string',
     ];
+
+    public function getBackupDiskKey(): string
+    {
+        return $this->is_system ? 'system_s3' : $this->disk;
+    }
+
+    public function getS3ObjectKey(): string
+    {
+        return $this->is_system
+            ? sprintf('system/%s/%s.tar.gz', $this->server->uuid, $this->uuid)
+            : sprintf('%s/%s.tar.gz', $this->server->uuid, $this->uuid);
+    }
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\Pterodactyl\Models\Server, $this>

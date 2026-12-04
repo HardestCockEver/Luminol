@@ -14,6 +14,7 @@ import Portal from '@/components/elements/Portal';
 import { CloudUpload } from 'lucide';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import { useSignal } from '@preact/signals-react';
+import { markFilesCreated } from '@/components/server/files/archiveHighlight';
 
 function isFileOrDirectory(event: DragEvent): boolean {
     if (!event.dataTransfer?.types) {
@@ -21,6 +22,24 @@ function isFileOrDirectory(event: DragEvent): boolean {
     }
 
     return event.dataTransfer.types.some((value) => value.toLowerCase() === 'files');
+}
+
+function isUploadCanceled(error: unknown): boolean {
+    if (axios.isCancel(error)) {
+        return true;
+    }
+
+    if (!error || typeof error !== 'object') {
+        return false;
+    }
+
+    const candidate = error as { code?: string; name?: string; message?: string };
+    return (
+        candidate.code === 'ERR_CANCELED' ||
+        candidate.name === 'CanceledError' ||
+        candidate.name === 'AbortError' ||
+        candidate.message === 'canceled'
+    );
 }
 
 export default ({ className }: WithClassname) => {
@@ -58,8 +77,8 @@ export default ({ className }: WithClassname) => {
         return () => timeouts.value.forEach(clearTimeout);
     }, []);
 
-    const onUploadProgress = (data: AxiosProgressEvent, name: string) => {
-        setUploadProgress({ name, loaded: data.loaded });
+    const onUploadProgress = (data: AxiosProgressEvent, name: string, total: number) => {
+        setUploadProgress({ name, loaded: Math.min(total, data.loaded) });
     };
 
     const onFileSubmission = (files: FileList) => {
@@ -77,25 +96,53 @@ export default ({ className }: WithClassname) => {
             });
 
             return () =>
-                getFileUploadUrl(uuid).then((url) =>
-                    axios
-                        .post(
-                            url,
-                            { files: file },
-                            {
-                                signal: controller.signal,
-                                headers: { 'Content-Type': 'multipart/form-data' },
-                                params: { directory },
-                                onUploadProgress: (data) => onUploadProgress(data, file.name),
-                            }
-                        )
-                        .then(() => timeouts.value.push(setTimeout(() => removeFileUpload(file.name), 500)))
-                );
+                getFileUploadUrl(uuid)
+                    .then((url) => {
+                        if (controller.signal.aborted) {
+                            removeFileUpload(file.name);
+                            return false;
+                        }
+
+                        return axios
+                            .post(
+                                url,
+                                { files: file },
+                                {
+                                    signal: controller.signal,
+                                    headers: { 'Content-Type': 'multipart/form-data' },
+                                    params: { directory },
+                                    onUploadProgress: (data) => onUploadProgress(data, file.name, file.size),
+                                }
+                            )
+                            .then(() => {
+                                setUploadProgress({ name: file.name, loaded: file.size });
+                                timeouts.value.push(setTimeout(() => removeFileUpload(file.name), 280));
+                                return true;
+                            });
+                    })
+                    .catch((error) => {
+                        if (controller.signal.aborted || isUploadCanceled(error)) {
+                            removeFileUpload(file.name);
+                            return false;
+                        }
+
+                        throw error;
+                    });
         });
 
         Promise.all(uploads.map((fn) => fn()))
-            .then(() => mutate())
+            .then(async (results) => {
+                const uploadedNames = list.filter((_, idx) => results[idx]).map((f) => f.name);
+                if (uploadedNames.length > 0) {
+                    markFilesCreated(uploadedNames);
+                    await mutate();
+                }
+            })
             .catch((error) => {
+                if (isUploadCanceled(error)) {
+                    return;
+                }
+
                 clearFileUploads();
                 clearAndAddHttpError(error);
             });
@@ -121,8 +168,13 @@ export default ({ className }: WithClassname) => {
                         <div className={'w-full flex items-center justify-center pointer-events-none'}>
                             <div
                                 className={
-                                    'flex items-center space-x-4 bg-black w-full ring-4 ring-blue-200 ring-opacity-60 rounded p-6 mx-10 max-w-sm'
+                                    'flex items-center space-x-4 w-full rounded-lg p-6 mx-10 max-w-sm shadow-2xl'
                                 }
+                                style={{
+                                    background: 'var(--luminol-elevated, #1c1c1c)',
+                                    border: '1px solid var(--luminol-border, #3a3a3a)',
+                                    color: 'var(--luminol-text, #f0f0f0)',
+                                }}
                             >
                                 <LuminolIcon icon={CloudUpload} size={40} className={'flex-shrink-0'} />
                                 <p className={'font-header flex-1 text-lg text-neutral-100 text-center'}>

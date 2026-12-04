@@ -14,7 +14,7 @@ const DropdownButton: React.FC<Props> = ({ className, children }) => (
         className={className}
         type={'text'}
         icon={typeof children === 'string' ? undefined : undefined}
-        data-luminol-ripple='true'
+        data-luminol-ripple='false'
     >
         {typeof children === 'string' ? (
             <span className={'luminol-dropdown-button__content'}>

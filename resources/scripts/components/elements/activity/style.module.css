@@ -11,7 +11,7 @@
     overflow: hidden;
     background: var(--luminol-surface);
     border: 1px solid var(--luminol-border);
-    border-radius: 18px;
+    border-radius: 10px;
 
     &:empty {
         display: none;
@@ -38,6 +38,7 @@
 
 .description {
     @apply mt-1 text-sm break-words line-clamp-2 pr-4;
+    color: var(--luminol-text-secondary);
 
     & strong {
         @apply text-gray-50 font-semibold break-all;

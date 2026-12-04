@@ -5,7 +5,7 @@ export const usePermissions = (action: string | string[]): boolean[] => {
     const userPermissions = ServerContext.useStoreState((state) => state.server.permissions);
 
     return useDeepCompareMemo(() => {
-        if (userPermissions[0] === '*') {
+        if (userPermissions.includes('*')) {
             return Array(Array.isArray(action) ? action.length : 1).fill(true);
         }
 

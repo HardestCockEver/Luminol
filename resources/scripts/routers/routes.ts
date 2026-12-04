@@ -9,6 +9,7 @@ import StartupContainer from '@/components/server/startup/StartupContainer';
 import FileManagerContainer from '@/components/server/files/FileManagerContainer';
 import SettingsContainer from '@/components/server/settings/SettingsContainer';
 import AccountOverviewContainer from '@/components/dashboard/AccountOverviewContainer';
+import AccountPreferencesContainer from '@/components/dashboard/AccountPreferencesContainer';
 import AccountApiContainer from '@/components/dashboard/AccountApiContainer';
 import AccountSSHContainer from '@/components/dashboard/ssh/AccountSSHContainer';
 import ActivityLogContainer from '@/components/dashboard/activity/ActivityLogContainer';
@@ -49,6 +50,11 @@ export default {
             name: 'Account',
             component: AccountOverviewContainer,
             exact: true,
+        },
+        {
+            path: '/preferences',
+            name: 'Preferences',
+            component: AccountPreferencesContainer,
         },
         {
             path: '/api',

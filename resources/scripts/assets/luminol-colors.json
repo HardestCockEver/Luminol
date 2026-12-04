@@ -12,14 +12,14 @@
         "900": "#194689",
         "950": "#0b1a33"
     },
-    "background": "#0a0f1a",
-    "container": "#111827",
-    "elevated": "#172033",
-    "control": "#0d1422",
-    "hover": "#1d2940",
-    "border": "#243149",
-    "text": "#e8eefc",
-    "textSecondary": "#9fb0cc",
-    "textMuted": "#7486a6",
+    "background": "#141414",
+    "container": "#1c1c1c",
+    "elevated": "#202020",
+    "control": "#1c1c1c",
+    "hover": "#282828",
+    "border": "#383838",
+    "text": "#f0f0f0",
+    "textSecondary": "#b0b0b0",
+    "textMuted": "#999999",
     "onPrimary": "#06101f"
 }

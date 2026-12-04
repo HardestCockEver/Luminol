@@ -12,6 +12,19 @@ export default class Transformers {
         };
     };
 
+    static toPasskey = (data: Record<any, any>): Models.Passkey => {
+        return {
+            id: Number(data.id),
+            name: data.name,
+            credentialId: data.credential_id,
+            transports: Array.isArray(data.transports) ? data.transports : [],
+            backupEligible: Boolean(data.backup_eligible),
+            backupState: Boolean(data.backup_state),
+            createdAt: new Date(data.created_at),
+            lastUsedAt: data.last_used_at ? new Date(data.last_used_at) : null,
+        };
+    };
+
     static toUser = ({ attributes }: FractalResponseData): Models.User => {
         return {
             uuid: attributes.uuid,

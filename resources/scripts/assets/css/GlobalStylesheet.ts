@@ -4,10 +4,15 @@ import colors from '@/assets/luminol-colors.json';
 // Inter Variable (weight axis) with latin, latin-ext and vietnamese subsets, loaded per unicode-range.
 import '@fontsource-variable/inter/wght.css';
 
-const fontStack = "'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+const fontStack = "var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif)";
 
 export default createGlobalStyle`
     :root {
+        --luminol-ui-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --luminol-ui-font-size: 13px;
+        --luminol-code-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+        --luminol-code-font-size: 13px;
+        --luminol-chat-max-width: 620px;
         --luminol-primary: ${colors.accent[500]};
         --luminol-primary-hover: ${colors.accent[400]};
         --luminol-primary-active: ${colors.accent[600]};
@@ -17,14 +22,108 @@ export default createGlobalStyle`
         --luminol-background: ${colors.background};
         --luminol-background-rgb: ${hexToRgb(colors.background)};
         --luminol-surface: ${colors.container};
+        --luminol-sidebar-bg: #171717;
         --luminol-elevated: ${colors.elevated};
         --luminol-control: ${colors.control};
         --luminol-hover: ${colors.hover};
         --luminol-border: ${colors.border};
+        --luminol-border-subtle: #2a2a2a;
         --luminol-text: ${colors.text};
         --luminol-text-secondary: ${colors.textSecondary};
         --luminol-text-muted: ${colors.textMuted};
+        --luminol-danger-text: #fca5a5;
+        --luminol-danger-bg: rgba(244, 63, 94, 0.14);
+        --luminol-danger-border: rgba(244, 63, 94, 0.34);
+        --luminol-gray-50: 240, 240, 240;
+        --luminol-gray-100: 229, 229, 229;
+        --luminol-gray-200: 212, 212, 212;
+        --luminol-gray-300: 176, 176, 176;
+        --luminol-gray-400: 153, 153, 153;
+        --luminol-gray-500: 115, 115, 115;
+        --luminol-gray-600: 64, 64, 64;
+        --luminol-gray-700: 40, 40, 40;
+        --luminol-gray-800: 32, 32, 32;
+        --luminol-gray-900: 28, 28, 28;
+        --luminol-gray-950: 20, 20, 20;
         color-scheme: dark;
+    }
+
+    html[data-luminol-contrast='high']:not([data-luminol-mode='light']) {
+        --luminol-background: #0c0c0c;
+        --luminol-background-rgb: 12, 12, 12;
+        --luminol-surface: #161616;
+        --luminol-sidebar-bg: #121212;
+        --luminol-elevated: #1c1c1c;
+        --luminol-control: #161616;
+        --luminol-hover: #2c2c2c;
+        --luminol-border: #5c5c5c;
+        --luminol-border-subtle: #4a4a4a;
+        --luminol-text: #ffffff;
+        --luminol-text-secondary: #dcdcdc;
+        --luminol-text-muted: #c2c2c2;
+        --luminol-gray-50: 255, 255, 255;
+        --luminol-gray-100: 245, 245, 245;
+        --luminol-gray-200: 228, 228, 228;
+        --luminol-gray-300: 212, 212, 212;
+        --luminol-gray-400: 194, 194, 194;
+        --luminol-gray-600: 92, 92, 92;
+    }
+
+    html[data-luminol-mode='light'] {
+        --luminol-primary: ${colors.accent[600]};
+        --luminol-primary-hover: ${colors.accent[500]};
+        --luminol-primary-active: ${colors.accent[700]};
+        --luminol-primary-light: ${colors.accent[600]};
+        --luminol-primary-rgb: ${hexToRgb(colors.accent[600])};
+        --luminol-on-primary: #ffffff;
+        --luminol-background: #f5f5f7;
+        --luminol-background-rgb: 245, 245, 247;
+        --luminol-surface: #ffffff;
+        --luminol-sidebar-bg: #fafafa;
+        --luminol-elevated: #ffffff;
+        --luminol-control: #ffffff;
+        --luminol-hover: #efeff3;
+        --luminol-border: #dcdce2;
+        --luminol-border-subtle: #e4e4ea;
+        --luminol-text: #171717;
+        --luminol-text-secondary: #52525b;
+        --luminol-text-muted: #71717a;
+        --luminol-danger-text: #dc2626;
+        --luminol-danger-bg: rgba(239, 68, 68, 0.1);
+        --luminol-danger-border: rgba(239, 68, 68, 0.35);
+        --luminol-gray-50: 23, 23, 23;
+        --luminol-gray-100: 24, 24, 27;
+        --luminol-gray-200: 39, 39, 42;
+        --luminol-gray-300: 82, 82, 91;
+        --luminol-gray-400: 113, 113, 122;
+        --luminol-gray-500: 138, 138, 148;
+        --luminol-gray-600: 212, 212, 220;
+        --luminol-gray-700: 240, 240, 244;
+        --luminol-gray-800: 244, 244, 248;
+        --luminol-gray-900: 236, 236, 242;
+        --luminol-gray-950: 245, 245, 247;
+        color-scheme: light;
+    }
+
+    html[data-luminol-mode='light'][data-luminol-contrast='high'] {
+        --luminol-background: #ffffff;
+        --luminol-background-rgb: 255, 255, 255;
+        --luminol-surface: #ffffff;
+        --luminol-sidebar-bg: #f4f4f5;
+        --luminol-elevated: #ffffff;
+        --luminol-control: #ffffff;
+        --luminol-hover: #e4e4e7;
+        --luminol-border: #8e8e98;
+        --luminol-border-subtle: #9e9ea8;
+        --luminol-text: #09090b;
+        --luminol-text-secondary: #27272a;
+        --luminol-text-muted: #3f3f46;
+        --luminol-gray-50: 9, 9, 11;
+        --luminol-gray-100: 9, 9, 11;
+        --luminol-gray-200: 24, 24, 27;
+        --luminol-gray-300: 39, 39, 42;
+        --luminol-gray-400: 63, 63, 70;
+        --luminol-gray-600: 142, 142, 152;
     }
 
     body,
@@ -34,12 +133,23 @@ export default createGlobalStyle`
         background: var(--luminol-background);
         color: var(--luminol-text);
         font-family: ${fontStack};
-        font-size: 16px;
+        font-size: calc(var(--luminol-ui-font-size, 13px) + 2px);
         font-weight: 400;
-        line-height: 24px;
+        line-height: 1.5;
         letter-spacing: normal;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+    }
+
+    code,
+    pre,
+    kbd,
+    samp {
+        font-family: var(--luminol-code-font);
+    }
+
+    html {
+        scrollbar-gutter: stable;
     }
 
     html, body, #app {
@@ -65,6 +175,15 @@ export default createGlobalStyle`
         outline: none;
     }
 
+    a,
+    button,
+    [role='button'],
+    [role='menuitem'],
+    [role='option'],
+    .ant-btn {
+        -webkit-tap-highlight-color: transparent;
+    }
+
     input[type=number]::-webkit-outer-spin-button,
     input[type=number]::-webkit-inner-spin-button {
         -webkit-appearance: none !important;
@@ -87,7 +206,7 @@ export default createGlobalStyle`
         border-right-width: 4px;
         border-left-width: 4px;
         -webkit-border-radius: 9px 4px;
-        -webkit-box-shadow: inset 0 0 0 1px hsl(211, 10%, 53%), inset 0 0 0 4px hsl(209deg 18% 30%);
+        -webkit-box-shadow: inset 0 0 0 1px #737373, inset 0 0 0 4px #404040;
     }
 
     ::-webkit-scrollbar-track-piece {
@@ -120,8 +239,7 @@ export default createGlobalStyle`
         transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
     }
 
-    button:not([data-luminol-ripple='false']),
-    [role='button'] {
+    [data-luminol-ripple='true'] {
         position: relative;
         overflow: hidden;
     }
@@ -130,12 +248,28 @@ export default createGlobalStyle`
         transform: scale(0.98);
     }
 
+    .ant-btn,
     .ant-btn-primary {
-        box-shadow: 0 4px 16px rgba(var(--luminol-primary-rgb), 0.16);
+        box-shadow: none !important;
+    }
+
+    .ant-btn.luminol-text-button,
+    .luminol-modal .ant-btn-default,
+    .luminol-dialog .ant-btn-default {
+        border: 0 !important;
+        background: #1f1f1f !important;
+        color: #d4d4d4 !important;
+    }
+
+    .ant-btn.luminol-text-button:hover:not(:disabled),
+    .luminol-modal .ant-btn-default:hover:not(:disabled),
+    .luminol-dialog .ant-btn-default:hover:not(:disabled) {
+        border: 0 !important;
+        background: #2a2a2a !important;
+        color: #ffffff !important;
     }
 
     .ant-card,
-    .ant-modal .ant-modal-content,
     .ant-dropdown,
     .ant-popover .ant-popover-inner {
         border: 1px solid var(--luminol-border);
@@ -143,50 +277,89 @@ export default createGlobalStyle`
         backdrop-filter: blur(18px);
     }
 
+    .ant-modal .ant-modal-container {
+        padding: 20px;
+        background: #121212 !important;
+        border: 1px solid #222222;
+        border-radius: 12px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .ant-modal .ant-modal-content {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .ant-dropdown,
+    .ant-select-dropdown {
+        max-width: calc(100vw - 16px);
+        box-sizing: border-box;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+
+    .ant-dropdown ::-webkit-scrollbar,
+    .ant-select-dropdown ::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    .ant-dropdown ::-webkit-scrollbar-thumb,
+    .ant-select-dropdown ::-webkit-scrollbar-thumb {
+        border: 0;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+        -webkit-box-shadow: none;
+        box-shadow: none;
+    }
+
     .ant-dropdown {
         overflow: hidden;
         padding: 6px;
         background: var(--luminol-elevated);
         backdrop-filter: none;
+        -webkit-backdrop-filter: none;
     }
 
     /*
-     * Dropdown open/close motion. Ant Design's own motion is disabled (luminolDropdownProps) because
-     * it keeps the popup hidden for several frames before animating. Instead the popup animates from
-     * the first frame it is painted, and fades out on close where transition-behavior is supported.
+     * Dropdown open/close motion via CSSMotion lifecycle:
+     * - Keep BOTH -prepare AND intermediate STEP_START (:not(*-active)) at opacity: 0 so CSSMotion
+     *   never flashes opacity: 1 between STEP_PREPARE and STEP_ACTIVE.
+     * - Avoid scale() on .ant-dropdown so @rc-component/trigger ResizeObserver never shifts left sideways.
      */
-    .ant-dropdown {
+    .ant-dropdown.luminol-dropdown-motion-appear:not(.luminol-dropdown-motion-appear-active),
+    .ant-dropdown.luminol-dropdown-motion-enter:not(.luminol-dropdown-motion-enter-active),
+    .ant-select-dropdown.luminol-dropdown-motion-appear:not(.luminol-dropdown-motion-appear-active),
+    .ant-select-dropdown.luminol-dropdown-motion-enter:not(.luminol-dropdown-motion-enter-active),
+    .ant-dropdown.luminol-account-motion-appear:not(.luminol-account-motion-appear-active),
+    .ant-dropdown.luminol-account-motion-enter:not(.luminol-account-motion-enter-active),
+    .ant-dropdown.luminol-dropdown-motion-appear-prepare,
+    .ant-dropdown.luminol-dropdown-motion-enter-prepare,
+    .ant-select-dropdown.luminol-dropdown-motion-appear-prepare,
+    .ant-select-dropdown.luminol-dropdown-motion-enter-prepare,
+    .ant-dropdown.luminol-account-motion-appear-prepare,
+    .ant-dropdown.luminol-account-motion-enter-prepare {
+        opacity: 0 !important;
+        transform: none !important;
+        animation: none !important;
+    }
+
+    .ant-dropdown.luminol-dropdown-motion-appear-active,
+    .ant-dropdown.luminol-dropdown-motion-enter-active,
+    .ant-select-dropdown.luminol-dropdown-motion-appear-active,
+    .ant-select-dropdown.luminol-dropdown-motion-enter-active {
         transform-origin: top right;
-        transition: opacity 120ms ease-in, transform 120ms ease-in, display 120ms allow-discrete;
+        animation: luminol-dropdown-in 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    .ant-dropdown:not(.ant-dropdown-hidden) {
-        animation: luminol-popup-in 190ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-    }
-
-    .ant-dropdown.ant-dropdown-hidden {
-        opacity: 0;
-        transform: translateY(-4px) scale(0.97);
-    }
-
-    .ant-select-dropdown:not(.ant-select-dropdown-hidden) {
-        animation: luminol-fade-in 100ms ease-out;
-    }
-
-    @keyframes luminol-popup-in {
-        from {
-            opacity: 0;
-            transform: translateY(-6px) scale(0.94);
-        }
-        to {
-            opacity: 1;
-            transform: none;
-        }
-    }
-
-    @keyframes luminol-fade-in {
-        from { opacity: 0.65; }
-        to { opacity: 1; }
+    .ant-dropdown.luminol-dropdown-motion-leave,
+    .ant-select-dropdown.luminol-dropdown-motion-leave {
+        transform-origin: top right;
+        pointer-events: none;
+        animation: luminol-dropdown-out 135ms cubic-bezier(0.4, 0, 0.2, 1) both;
     }
 
     @keyframes luminol-item-in {
@@ -200,35 +373,51 @@ export default createGlobalStyle`
         }
     }
 
-    /* Use the popup lifecycle for account-menu exit motion so display:none is applied only
-     * after the fade finishes, including browsers without allow-discrete transitions. */
     .ant-dropdown.luminol-account-dropdown {
         animation: none;
         transition: none;
     }
 
-    .ant-dropdown.luminol-account-motion-appear,
-    .ant-dropdown.luminol-account-motion-enter {
-        animation: luminol-popup-in 160ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    .ant-dropdown.luminol-account-motion-appear-active,
+    .ant-dropdown.luminol-account-motion-enter-active {
+        transform-origin: top right;
+        animation: luminol-dropdown-in 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .ant-dropdown.luminol-account-motion-leave {
+        transform-origin: top right;
         pointer-events: none;
-        animation: luminol-popup-out 130ms ease-in both;
+        animation: luminol-dropdown-out 135ms cubic-bezier(0.4, 0, 0.2, 1) both;
     }
 
-    @keyframes luminol-popup-out {
-        from { opacity: 1; transform: none; }
-        to { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    @keyframes luminol-dropdown-in {
+        from {
+            opacity: 0;
+            transform: translate3d(0, -5px, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    @keyframes luminol-dropdown-out {
+        from {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+        to {
+            opacity: 0;
+            transform: translate3d(0, -4px, 0);
+        }
     }
 
     .ant-dropdown.luminol-account-dropdown {
         padding: 0;
         background: var(--luminol-elevated);
         border: 1px solid var(--luminol-border);
-        border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(var(--luminol-primary-rgb), 0.06),
-            0 8px 28px rgba(var(--luminol-primary-rgb), 0.1);
+        border-radius: 12px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
     }
 
     .luminol-language-flag {
@@ -247,7 +436,7 @@ export default createGlobalStyle`
         padding: 6px;
         background: var(--luminol-elevated) !important;
         border: 1px solid var(--luminol-border);
-        border-radius: 0.8rem;
+        border-radius: 10px;
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
     }
 
@@ -257,22 +446,31 @@ export default createGlobalStyle`
 
     .luminol-language-dropdown .ant-dropdown-menu-item {
         color: var(--luminol-text);
-        border-radius: 0.55rem;
+        border-radius: 6px;
     }
 
     .luminol-language-dropdown .ant-dropdown-menu-item:hover {
         background: var(--luminol-hover) !important;
     }
 
+    .ant-dropdown.luminol-context-dropdown {
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        overflow: visible;
+    }
+
     .luminol-context-menu {
-        min-width: 12rem;
-        padding: 0.375rem;
+        min-width: 10.5rem;
+        padding: 4px;
         overflow: hidden;
-        background: var(--luminol-elevated);
-        border: 1px solid var(--luminol-border);
-        border-radius: 14px;
-        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
-        backdrop-filter: blur(18px);
+        background: #1c1c1c;
+        border: 1px solid #2e2e2e;
+        border-radius: 8px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
     .ant-dropdown-menu {
@@ -313,14 +511,74 @@ export default createGlobalStyle`
         box-shadow: 0 0 0 3px rgba(var(--luminol-primary-rgb), 0.16) !important;
     }
 
-    .ant-modal-mask {
-        background: rgba(var(--luminol-background-rgb), 0.72);
-        backdrop-filter: blur(5px);
+    /* Inset paint covers the browser's forced autofill background without delaying color changes.
+     * Keep hover/focus specificity above scoped auth styles, including their !important shadows. */
+    input.ant-input:is(:autofill, :-webkit-autofill),
+    input.ant-input:is(:autofill, :-webkit-autofill):hover,
+    input.ant-input:is(:autofill, :-webkit-autofill):focus {
+        background: var(--luminol-control) !important;
+        color: var(--luminol-text) !important;
+        -webkit-text-fill-color: var(--luminol-text) !important;
+        caret-color: var(--luminol-text) !important;
+        box-shadow: inset 0 0 0 1000px var(--luminol-control),
+            var(--luminol-autofill-focus-shadow, 0 0 0 0 transparent) !important;
+        transition-property: border-color !important;
     }
 
-    .ant-modal .ant-modal-header,
-    .ant-modal .ant-modal-footer {
+    input.ant-input:is(:autofill, :-webkit-autofill):focus {
+        --luminol-autofill-focus-shadow: var(--ant-input-active-shadow,
+            0 0 0 3px rgba(var(--luminol-primary-rgb), 0.16));
+    }
+
+    input.ant-input.ant-input-status-error:is(:autofill, :-webkit-autofill):focus {
+        --luminol-autofill-focus-shadow: var(--ant-input-error-active-shadow, 0 0 0 3px rgba(244, 63, 94, 0.16));
+    }
+
+    input.ant-input.ant-input-status-warning:is(:autofill, :-webkit-autofill):focus {
+        --luminol-autofill-focus-shadow: var(--ant-input-warning-active-shadow, 0 0 0 3px rgba(245, 158, 11, 0.16));
+    }
+
+    /* Password focus/error decoration belongs to the affix wrapper, never its inner input.
+     * Paint the inner control before autofill too, avoiding a white flash or nested rounded box. */
+    .ant-input-affix-wrapper.ant-input-password > input.ant-input {
+        --luminol-autofill-focus-shadow: 0 0 0 0 transparent !important;
+        background: var(--luminol-control) !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: inset 0 0 0 1000px var(--luminol-control) !important;
+        transition-property: border-color !important;
+    }
+
+    .ant-modal-mask {
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .ant-modal .ant-modal-header {
+        margin-bottom: 14px;
         background: transparent;
+    }
+
+    .ant-modal .ant-modal-footer {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #2a2a2a;
+        background: transparent;
+    }
+
+    .luminol-dialog-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 0;
+        background: transparent;
+    }
+
+    .luminol-dialog-footer > * {
+        margin: 0 !important;
     }
 
     .luminol-modal__body {
@@ -441,6 +699,76 @@ export default createGlobalStyle`
 
     .luminol-progress-bar:not(.luminol-progress-bar--visible) .ant-progress-track {
         transition: none;
+    }
+
+    .ant-btn.luminol-power-button {
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none;
+    }
+
+    .ant-btn.luminol-power-button:focus-visible {
+        outline: 2px solid rgba(var(--luminol-primary-rgb), 0.5);
+        outline-offset: 2px;
+    }
+
+    .ant-btn.luminol-power-button.ant-btn-default:not(:disabled) {
+        background: #262626;
+        color: var(--luminol-text);
+    }
+
+    .ant-btn.luminol-power-button.ant-btn-default:not(:disabled):hover {
+        background: #2e2e2e !important;
+        color: #fff !important;
+    }
+
+    .ant-btn.luminol-power-button:disabled {
+        border: 0 !important;
+    }
+
+    html[data-luminol-mode='light'] {
+        ::-webkit-scrollbar-thumb {
+            -webkit-box-shadow: inset 0 0 0 1px #c4c4cc, inset 0 0 0 4px #d4d4dc;
+        }
+
+        .ant-btn.luminol-text-button,
+        .luminol-modal .ant-btn-default,
+        .luminol-dialog .ant-btn-default,
+        .ant-btn.luminol-power-button.ant-btn-default:not(:disabled) {
+            background: #ededf2 !important;
+            color: #27272a !important;
+        }
+
+        .ant-btn.luminol-text-button:hover:not(:disabled),
+        .luminol-modal .ant-btn-default:hover:not(:disabled),
+        .luminol-dialog .ant-btn-default:hover:not(:disabled),
+        .ant-btn.luminol-power-button.ant-btn-default:not(:disabled):hover {
+            background: #e2e2ea !important;
+            color: #09090b !important;
+        }
+
+        .ant-card,
+        .ant-dropdown:not(.luminol-context-dropdown),
+        .ant-popover .ant-popover-inner,
+        .luminol-context-menu {
+            background: var(--luminol-elevated) !important;
+            border-color: var(--luminol-border) !important;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1) !important;
+        }
+
+        .ant-modal .ant-modal-container {
+            background: #ffffff !important;
+            border-color: var(--luminol-border) !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18) !important;
+        }
+
+        .ant-modal .ant-modal-footer {
+            border-top-color: var(--luminol-border-subtle) !important;
+        }
+
+        .ant-modal-mask {
+            background: rgba(15, 23, 42, 0.42);
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {

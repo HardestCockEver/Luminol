@@ -1,0 +1,41 @@
+name: Release Luminol Panel
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    name: Build & Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install frontend dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Typecheck & build production bundle
+        run: |
+          yarn tsc
+          yarn build:production
+
+      - name: Package release archive
+        run: |
+          rm -rf node_modules tests .claude hi.jpg
+          tar -czf panel.tar.gz --exclude='./panel.tar.gz' --exclude='./.git' .
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') }}
+          files: |
+            panel.tar.gz

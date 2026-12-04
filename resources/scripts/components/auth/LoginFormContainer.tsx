@@ -1,11 +1,11 @@
 import React, { forwardRef, useEffect, useState } from 'react';
-import { Button as AntButton, Dropdown } from 'antd';
-import type { MenuProps } from 'antd';
+import { Button as AntButton } from 'antd';
 import { Form } from 'formik';
 import styled from 'styled-components/macro';
 import FlashMessageRender from '@/components/FlashMessageRender';
-import { ChevronDown } from 'lucide';
-import { LuminolIcon, luminolDropdownProps } from '@/components/luminol/LuminolTheme';
+import { Check, ChevronDown } from 'lucide';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+import DropdownMenu, { DropdownButtonRow } from '@/components/elements/DropdownMenu';
 import i18n from '@/i18n';
 
 type Props = React.DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, HTMLFormElement> & {
@@ -13,84 +13,102 @@ type Props = React.DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, 
 };
 
 const AuthContainer = styled.div`
-    width: min(100%, 760px);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: min(100%, 384px);
     margin: 0 auto;
 `;
 
-const AuthHeader = styled.header`
+const AuthContent = styled.main`
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 88px 0 64px;
+`;
+
+const AuthHeader = styled.header`
+    margin-bottom: 24px;
+    text-align: center;
+
+    h1 {
+        margin: 12px 0 0;
+        color: var(--luminol-text-secondary);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 18px;
+    }
 `;
 
 const Brand = styled.div`
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
     color: var(--luminol-text);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 24px;
-    letter-spacing: normal;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 28px;
+    letter-spacing: -0.5px;
 `;
 
 const BrandMark = styled.img`
-    width: 1.875rem;
-    height: 1.875rem;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
+`;
+
+const LanguageSlot = styled.div`
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    z-index: 10;
+
+    @media (max-width: 640px) {
+        top: 12px;
+        right: 12px;
+    }
 `;
 
 const LanguageButton = styled(AntButton)`
     display: inline-flex !important;
     align-items: center;
-    gap: 0.375rem;
-    min-width: 5rem;
-    height: 2.25rem;
-    padding: 0 0.65rem;
-    color: var(--luminol-text) !important;
+    gap: 4px;
+    height: 32px;
+    padding: 0 8px;
+    color: var(--luminol-text-secondary) !important;
     font-size: 13px;
     font-weight: 500;
     line-height: 18px;
-    background: var(--luminol-elevated) !important;
-    border: 1px solid var(--luminol-border) !important;
-    border-radius: 0.65rem !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 6px !important;
     box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
 
     &:hover,
     &:focus-visible {
-        color: var(--luminol-primary) !important;
-        border-color: rgba(var(--luminol-primary-rgb), 0.75) !important;
+        color: var(--luminol-text) !important;
         background: var(--luminol-hover) !important;
+        border-color: var(--luminol-border) !important;
+    }
+
+    @media (max-width: 640px) {
+        min-height: 40px;
     }
 `;
 
 const FormSurface = styled.div`
-    padding: clamp(1rem, 2.5vw, 1.5rem);
     color: var(--luminol-text);
     font-size: 16px;
     font-weight: 400;
     line-height: 24px;
-    background: var(--luminol-surface);
-    border: 0;
-    border-radius: 1.25rem;
-
-    h2 {
-        margin: 0 0 1rem;
-        color: var(--luminol-text);
-        font-size: 1.5rem;
-        font-weight: 600;
-        line-height: 1.2;
-        letter-spacing: -0.02em;
-    }
 
     form.luminol-auth-form {
         display: flex !important;
         flex-direction: column;
-        gap: 0.625rem;
+        gap: 8px;
         width: 100%;
-        font-size: 0.875rem;
     }
 
     form.luminol-auth-form > * {
@@ -98,28 +116,44 @@ const FormSurface = styled.div`
     }
 
     .luminol-auth-flash {
-        margin-bottom: 0.75rem;
+        margin-bottom: 16px;
+        font-size: 13px;
+        line-height: 18px;
     }
 
     label {
         display: block;
-        margin-bottom: 0.375rem;
+        margin-bottom: 6px;
         color: var(--luminol-text) !important;
-        font-size: 0.875rem;
+        font-size: 13px;
         font-weight: 500;
+        line-height: 18px;
         text-transform: none;
+    }
+
+    .luminol-auth-field label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
 
     .ant-input,
     .ant-input-affix-wrapper {
-        min-height: 2.5rem;
-        padding: 0.5rem 0.75rem;
+        min-height: 32px;
+        padding: 6px 12px;
         color: var(--luminol-text) !important;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 400;
+        line-height: 18px;
         background: var(--luminol-control) !important;
-        border-color: var(--luminol-border) !important;
-        border-radius: 0.65rem !important;
+        border: 1px solid var(--luminol-border) !important;
+        border-radius: 8px !important;
         box-shadow: none !important;
     }
 
@@ -128,66 +162,84 @@ const FormSurface = styled.div`
     }
 
     .ant-input:hover,
-    .ant-input-affix-wrapper:hover,
-    .ant-input-affix-wrapper-focused {
-        border-color: rgba(var(--luminol-primary-rgb), 0.75) !important;
+    .ant-input-affix-wrapper:hover {
+        border-color: #606060 !important;
     }
 
     .ant-input:focus,
     .ant-input-affix-wrapper-focused {
-        border-color: var(--luminol-primary) !important;
-        box-shadow: 0 0 0 3px rgba(var(--luminol-primary-rgb), 0.14) !important;
+        border-color: #a3a3a3 !important;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08) !important;
     }
 
     .ant-input-affix-wrapper .ant-input {
         min-height: auto;
         padding: 0;
+        background: transparent !important;
         border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
     }
 
     .ant-input-password-icon {
         color: var(--luminol-text-muted) !important;
     }
 
+    .ant-input-status-error,
+    .ant-input-affix-wrapper-status-error {
+        border-color: #e58b8b !important;
+    }
+
     .input-help {
-        margin: 0.375rem 0 0;
+        margin: 6px 0 0;
         color: var(--luminol-text-secondary);
-        font-size: 0.75rem;
+        font-size: 13px;
+        line-height: 18px;
     }
 
     .input-help.error {
-        color: #fb7185;
+        color: #eaa0a0;
+    }
+
+    .luminol-auth-description,
+    .luminol-auth-notice {
+        color: var(--luminol-text-secondary);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 18px;
+        overflow-wrap: anywhere;
     }
 
     .luminol-auth-description {
-        margin: 0;
-        color: var(--luminol-text-secondary);
-        font-size: 0.875rem;
-        line-height: 1.5;
+        text-align: center;
+        padding-bottom: 8px;
     }
 
     .luminol-auth-description strong {
         color: var(--luminol-text);
-        font-weight: 600;
+        font-weight: 500;
     }
 
-    .ant-btn-lg {
-        height: 2.5rem;
-        border-radius: 0.65rem;
+    .ant-btn,
+    .luminol-auth-social {
+        height: 32px;
+        border-radius: 8px;
         font-size: 13px;
         font-weight: 500;
         line-height: 18px;
+        box-shadow: none;
     }
 
     .ant-btn-primary:not(:disabled) {
         color: var(--luminol-on-primary);
         background: var(--luminol-primary);
         border-color: var(--luminol-primary);
-        box-shadow: 0 4px 16px rgba(var(--luminol-primary-rgb), 0.16);
+        box-shadow: none;
     }
 
     .ant-btn-primary:not(:disabled):hover,
     .ant-btn-primary:not(:disabled):focus-visible {
+        color: var(--luminol-on-primary);
         background: var(--luminol-primary-hover);
         border-color: var(--luminol-primary-hover);
     }
@@ -197,62 +249,111 @@ const FormSurface = styled.div`
         border-color: var(--luminol-primary-active);
     }
 
+    .luminol-auth-social {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 6px 36px;
+        color: var(--luminol-text);
+        background: var(--luminol-control);
+        border: 1px solid var(--luminol-border);
+        cursor: pointer;
+        transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .luminol-auth-social:hover:not(:disabled) {
+        background: var(--luminol-hover);
+        border-color: #606060;
+    }
+
+    .luminol-auth-social:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .luminol-auth-social svg {
+        position: absolute;
+        left: 12px;
+        width: 14px;
+        height: 14px;
+    }
+
+    .luminol-auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 8px 0 !important;
+        color: var(--luminol-text-muted);
+        font-size: 12px;
+        line-height: 18px;
+    }
+
+    .luminol-auth-divider::before,
+    .luminol-auth-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--luminol-border);
+    }
+
+    .luminol-auth-forgot {
+        line-height: 18px;
+        text-align: right;
+    }
+
+    .luminol-auth-forgot a {
+        display: inline-block;
+        vertical-align: top;
+    }
+
+    .luminol-auth-back {
+        padding-top: 4px;
+        line-height: 18px;
+        text-align: center;
+    }
+
     a {
-        color: var(--luminol-primary);
+        color: var(--luminol-text-secondary);
         font-size: 13px;
         font-weight: 500;
         line-height: 18px;
+        text-decoration: none;
+    }
+
+    a:hover {
+        color: var(--luminol-text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+        outline: 2px solid var(--luminol-text-secondary);
+        outline-offset: 3px;
     }
 
     form.luminol-auth-form > div > span {
         font-size: 13px;
-        font-weight: 400;
+        font-weight: 500;
         line-height: 18px;
-    }
-
-    a:hover {
-        color: var(--luminol-primary-light);
-    }
-
-    @media (max-width: 640px) {
-        padding: 1rem;
-        border-radius: 1rem;
     }
 `;
 
-const Footer = styled.p`
-    margin: 0.75rem 0 0;
+const Footer = styled.footer`
+    padding: 0 0 30px;
     color: var(--luminol-text-muted);
-    font-size: 0.6875rem;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
     text-align: center;
 `;
 
-const languageItems: MenuProps['items'] = [
-    {
-        key: 'en',
-        label: (
-            <span className={'luminol-language-option'}>
-                <span className={'luminol-language-flag'} aria-hidden={'true'}>
-                    🇺🇸
-                </span>
-                <span>English</span>
-            </span>
-        ),
-        onClick: () => void i18n.changeLanguage('en'),
-    },
-    {
-        key: 'vi',
-        label: (
-            <span className={'luminol-language-option'}>
-                <span className={'luminol-language-flag'} aria-hidden={'true'}>
-                    🇻🇳
-                </span>
-                <span>Tiếng Việt</span>
-            </span>
-        ),
-        onClick: () => void i18n.changeLanguage('vi'),
-    },
-];
+const languageOptions = [
+    { code: 'en', short: 'EN', label: 'English' },
+    { code: 'vi', short: 'VI', label: 'Tiếng Việt' },
+] as const;
 
 export default forwardRef<HTMLFormElement, Props>(({ title, children, ...props }, ref) => {
     const [language, setLanguage] = useState((i18n.language || 'en').slice(0, 2).toUpperCase());
@@ -266,35 +367,65 @@ export default forwardRef<HTMLFormElement, Props>(({ title, children, ...props }
 
     return (
         <AuthContainer>
-            <AuthHeader>
-                <Brand>
-                    <BrandMark src={'/assets/svgs/pterodactyl.svg'} alt={'Pterodactyl'} />
-                    <span>Luminol</span>
-                </Brand>
-                <Dropdown
-                    {...luminolDropdownProps}
-                    menu={{ items: languageItems }}
-                    trigger={['click']}
-                    placement={'bottomRight'}
-                    classNames={{ root: 'luminol-language-dropdown' }}
+            <LanguageSlot>
+                <DropdownMenu
+                    renderToggle={(onClick) => (
+                        <LanguageButton
+                            type={'text'}
+                            data-luminol-ripple='false'
+                            aria-label={'Choose language'}
+                            onClick={onClick}
+                        >
+                            {language}
+                            <LuminolIcon icon={ChevronDown} size={14} reducedMotion={'always'} />
+                        </LanguageButton>
+                    )}
                 >
-                    <LanguageButton type={'default'} data-luminol-ripple='true' aria-label={'Choose language'}>
-                        <span className={'luminol-language-flag'} aria-hidden={'true'}>
-                            {language === 'VI' ? '🇻🇳' : '🇺🇸'}
-                        </span>
-                        {language}
-                        <LuminolIcon icon={ChevronDown} size={16} />
-                    </LanguageButton>
-                </Dropdown>
-            </AuthHeader>
-            <FormSurface>
-                {title && <h2>{title}</h2>}
-                <FlashMessageRender className={'luminol-auth-flash'} />
-                <Form {...props} ref={ref} className={'luminol-auth-form'}>
-                    {children}
-                </Form>
-            </FormSurface>
-            <Footer>&copy; 2015 - {new Date().getFullYear()} Luminol</Footer>
+                    {languageOptions.map((item) => {
+                        const active = language === item.short;
+                        return (
+                            <DropdownButtonRow
+                                key={item.code}
+                                type={'button'}
+                                role={'menuitemradio'}
+                                aria-checked={active}
+                                onClick={() => void i18n.changeLanguage(item.code)}
+                            >
+                                <span style={{ flex: 1 }}>{item.label}</span>
+                                <span
+                                    aria-hidden={'true'}
+                                    style={{
+                                        display: 'inline-flex',
+                                        width: 14,
+                                        height: 14,
+                                        color: 'var(--luminol-primary)',
+                                    }}
+                                >
+                                    {active && <LuminolIcon icon={Check} size={14} reducedMotion={'always'} />}
+                                </span>
+                            </DropdownButtonRow>
+                        );
+                    })}
+                </DropdownMenu>
+            </LanguageSlot>
+            <AuthContent>
+                <AuthHeader>
+                    <Brand>
+                        <BrandMark src={'/assets/svgs/pterodactyl.svg'} alt={''} />
+                        <span>Luminol</span>
+                    </Brand>
+                    {title && <h1>{title}</h1>}
+                </AuthHeader>
+                <FormSurface>
+                    <FlashMessageRender className={'luminol-auth-flash'} />
+                    <Form {...props} ref={ref} className={'luminol-auth-form'}>
+                        {children}
+                    </Form>
+                </FormSurface>
+            </AuthContent>
+            <Footer style={{ color: '#949494' }}>
+                Luminol <span style={{ color: 'var(--luminol-text, #ffffff)', fontWeight: 500 }}>(Preview)</span>
+            </Footer>
         </AuthContainer>
     );
 });

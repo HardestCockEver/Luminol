@@ -1,8 +1,23 @@
 .manager_actions {
-    @apply grid grid-cols-2 sm:grid-cols-3 w-full gap-4 mb-4;
+    @apply grid grid-cols-2 sm:grid-cols-3 w-full gap-1.5 mb-4;
 
     & button {
         @apply w-full first:col-span-2 sm:first:col-span-1;
+    }
+
+    & :global(.ant-btn) {
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    & :global(.ant-btn-default:not(:disabled)) {
+        background: var(--luminol-hover, #262626) !important;
+        color: var(--luminol-text) !important;
+    }
+
+    & :global(.ant-btn-default:not(:disabled):hover) {
+        background: var(--luminol-border-subtle, #2e2e2e) !important;
+        color: var(--luminol-text, #ffffff) !important;
     }
 
     @screen md {
@@ -14,15 +29,133 @@
     }
 }
 
+@keyframes file-row-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes archive-border-pulse {
+    0% {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+
+    100% {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0);
+    }
+}
+
+@keyframes download-border-pulse {
+    0% {
+        box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.48);
+    }
+
+    100% {
+        box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0);
+    }
+}
+
+@keyframes delete-row-fade {
+    0%,
+    72% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
 .file_row {
-    @apply flex items-center cursor-pointer bg-neutral-700 rounded-sm mb-px text-sm no-underline;
-    @apply hover:text-neutral-100 hover:bg-neutral-600;
+    @apply flex items-center cursor-pointer text-sm no-underline relative;
+    @apply hover:text-neutral-100;
+    background: var(--luminol-surface, #1a1a1a);
+    border: 1px solid var(--luminol-border-subtle, transparent);
+    border-radius: 6px;
+    margin-bottom: 2px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+
+    &:hover {
+        background: var(--luminol-hover, #222222);
+    }
 
     & > .details {
-        @apply flex flex-1 items-center text-neutral-300 no-underline px-4 py-2 overflow-hidden truncate;
+        @apply flex flex-1 items-center text-neutral-200 no-underline px-4 py-2 overflow-hidden truncate;
+        position: relative;
+        z-index: 1;
 
         &:not(a) {
             @apply cursor-default;
         }
+    }
+}
+
+.directory_entering .file_row:not(.settled):not(.rename_flash):not(.archive_flash) {
+    animation: file-row-in 250ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation-delay: calc(var(--row-index, 0) * 18ms);
+}
+
+.settled {
+    animation: none;
+}
+
+.archive_flash {
+    overflow: hidden;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        animation: archive-border-pulse 780ms ease-out forwards;
+    }
+}
+
+.rename_flash {
+    animation: none;
+}
+
+.download_flash {
+    overflow: hidden;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        animation: download-border-pulse 680ms ease-out forwards;
+    }
+}
+
+.delete_flash {
+    overflow: hidden;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.4);
+    animation: delete-row-fade 580ms ease-out forwards;
+}
+
+.move_out_flash {
+    overflow: hidden;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    animation: delete-row-fade 560ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .file_row,
+    .archive_flash,
+    .download_flash,
+    .delete_flash,
+    .move_out_flash {
+        animation: none;
     }
 }

@@ -1,7 +1,10 @@
-import React from 'react';
-import { Modal as AntModal } from 'antd';
-import styled from 'styled-components/macro';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide';
+import styled, { css, keyframes } from 'styled-components/macro';
 import Spinner from '@/components/elements/Spinner';
+import { useAccountAppearance } from '@/components/dashboard/AccountAppearance';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 
 export interface RequiredModalProps {
     visible: boolean;
@@ -17,17 +20,124 @@ export interface ModalProps extends RequiredModalProps {
     showSpinnerOverlay?: boolean;
 }
 
-export const ModalMask = styled.div`
+const CLOSE_MS = 180;
+
+const maskIn = keyframes`
+    from { opacity: 0; }
+    to { opacity: 1; }
+`;
+
+const maskOut = keyframes`
+    from { opacity: 1; }
+    to { opacity: 0; }
+`;
+
+const cardIn = keyframes`
+    from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+`;
+
+const cardOut = keyframes`
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.96);
+    }
+`;
+
+export const ModalMask = styled.div<{ $closing?: boolean; $top?: boolean }>`
     position: fixed;
     inset: 0;
     z-index: 1050;
     display: flex;
+    align-items: ${(props) => (props.$top ? 'flex-start' : 'center')};
+    justify-content: center;
+    overflow-y: auto;
+    padding: ${(props) => (props.$top ? 'clamp(28px, 7vh, 72px) 14px 24px' : '18px 14px')};
+    background: rgba(0, 0, 0, 0.78);
+    pointer-events: ${(props) => (props.$closing ? 'none' : 'auto')};
+    backface-visibility: hidden;
+    will-change: opacity;
+    animation: ${(props) =>
+        props.$closing
+            ? css`
+                  ${maskOut} ${CLOSE_MS}ms cubic-bezier(0.4, 0, 0.2, 1) both
+              `
+            : css`
+                  ${maskIn} 210ms ease-out both
+              `};
+
+    html[data-luminol-mode='light'] & {
+        background: rgba(15, 23, 42, 0.42);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+`;
+
+const Surface = styled.div<{ $closing: boolean; $account: boolean }>`
+    position: relative;
+    width: min(560px, 100%);
+    margin: auto 0;
+    padding: 20px;
+    box-sizing: border-box;
+    background: var(--luminol-elevated, #121212);
+    border: 1px solid var(--luminol-border-subtle, #222222);
+    border-radius: 12px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
+    color: var(--luminol-text, #ededed);
+    font-family: ${(props) => (props.$account ? 'var(--luminol-ui-font, system-ui, sans-serif)' : 'inherit')};
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    animation: ${(props) =>
+        props.$closing
+            ? css`
+                  ${cardOut} ${CLOSE_MS}ms cubic-bezier(0.4, 0, 0.2, 1) both
+              `
+            : css`
+                  ${cardIn} 220ms cubic-bezier(0.16, 1, 0.3, 1) both
+              `};
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+`;
+
+const CloseBtn = styled.button`
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 5;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    overflow: auto;
-    padding: 1.5rem;
-    background: rgba(2, 6, 23, 0.78);
-    backdrop-filter: blur(5px);
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--luminol-text-muted, #8a8a8a);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, color 140ms ease;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--luminol-hover, #202020);
+        color: var(--luminol-text, #ededed);
+        outline: none;
+    }
 `;
 
 const Modal: React.FC<ModalProps> = ({
@@ -39,28 +149,126 @@ const Modal: React.FC<ModalProps> = ({
     top = true,
     onDismissed,
     children,
-}) => (
-    <AntModal
-        open={visible}
-        onCancel={onDismissed}
-        closable={dismissable && !showSpinnerOverlay}
-        keyboard={closeOnEscape && dismissable && !showSpinnerOverlay}
-        maskClosable={closeOnBackground && dismissable && !showSpinnerOverlay}
-        centered={!top}
-        footer={null}
-        className={'luminol-modal'}
-        destroyOnHidden
-    >
-        <div className={'luminol-modal__body'}>
-            {children}
-            {showSpinnerOverlay && (
-                <div className={'luminol-modal__loading'}>
-                    <Spinner size={Spinner.Size.BASE} />
+}) => {
+    const accountAppearance = useAccountAppearance();
+    const [mounted, setMounted] = useState(visible);
+    const [closing, setClosing] = useState(false);
+    const mountedRef = useRef(visible);
+    const closingRef = useRef(false);
+    const closeTimerRef = useRef<number | null>(null);
+    const onDismissedRef = useRef(onDismissed);
+    onDismissedRef.current = onDismissed;
+    mountedRef.current = mounted;
+    closingRef.current = closing;
+
+    const canClose = Boolean(dismissable && !showSpinnerOverlay);
+
+    const clearCloseTimer = useCallback(() => {
+        if (closeTimerRef.current !== null) {
+            window.clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = null;
+        }
+    }, []);
+
+    const triggerAnimatedClose = useCallback(() => {
+        if (closingRef.current) return;
+        clearCloseTimer();
+        closingRef.current = true;
+        setClosing(true);
+        closeTimerRef.current = window.setTimeout(() => {
+            closeTimerRef.current = null;
+            mountedRef.current = false;
+            closingRef.current = false;
+            setMounted(false);
+            setClosing(false);
+            onDismissedRef.current();
+        }, CLOSE_MS);
+    }, [clearCloseTimer]);
+
+    useEffect(() => {
+        if (visible) {
+            clearCloseTimer();
+            closingRef.current = false;
+            mountedRef.current = true;
+            setClosing(false);
+            setMounted(true);
+            return;
+        }
+
+        if (mountedRef.current && !closingRef.current) {
+            triggerAnimatedClose();
+        }
+    }, [visible, clearCloseTimer, triggerAnimatedClose]);
+
+    useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+    useEffect(() => {
+        if (!mounted || closing || !closeOnEscape || !canClose) return undefined;
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                triggerAnimatedClose();
+            }
+        };
+
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [mounted, closing, closeOnEscape, canClose, triggerAnimatedClose]);
+
+    useEffect(() => {
+        if (!mounted) return undefined;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [mounted]);
+
+    if (!mounted || typeof document === 'undefined') return null;
+
+    return createPortal(
+        <ModalMask
+            $closing={closing}
+            $top={top}
+            className={accountAppearance ? 'luminol-account-overlay' : undefined}
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget && closeOnBackground && canClose) {
+                    triggerAnimatedClose();
+                }
+            }}
+        >
+            <Surface
+                role={'dialog'}
+                aria-modal={'true'}
+                $closing={closing}
+                $account={accountAppearance}
+                className={'luminol-modal'}
+            >
+                {canClose && (
+                    <CloseBtn
+                        type={'button'}
+                        aria-label={'Close modal'}
+                        data-luminol-ripple='false'
+                        onClick={triggerAnimatedClose}
+                    >
+                        <LuminolIcon icon={X} size={16} reducedMotion={'always'} />
+                    </CloseBtn>
+                )}
+                <div className={'luminol-modal__body'}>
+                    {children}
+                    {showSpinnerOverlay && (
+                        <div className={'luminol-modal__loading'}>
+                            <Spinner size={Spinner.Size.BASE} />
+                        </div>
+                    )}
                 </div>
-            )}
-        </div>
-    </AntModal>
-);
+            </Surface>
+        </ModalMask>,
+        document.body
+    );
+};
 
 const PortaledModal: React.FC<ModalProps> = (props) => <Modal {...props} />;
 
