@@ -49,10 +49,16 @@
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.8') !!}
+            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.10') !!}
         @show
     </head>
     <body class="luminol-admin">
+        <div id="lmProgressBar" class="lm-progress-bar is-visible" aria-hidden="true">
+            <div id="lmProgressTrack" class="lm-progress-bar-track" style="width: 35%;"></div>
+        </div>
+        <div id="lmFullscreenLoader" class="lm-fullscreen-loader" aria-hidden="true">
+            <span class="lm-spin-dots lm-spin-lg"><i></i><i></i><i></i><i></i></span>
+        </div>
         @php
             $currentRoute = Route::currentRouteName() ?? '';
             $authUser = Auth::user();
@@ -229,7 +235,10 @@
                 </div>
             </aside>
 
-            <main class="lm-main">
+            <main id="lmMain" class="lm-main">
+                <div id="lmContentLoader" class="lm-content-loader" aria-hidden="true">
+                    <span class="lm-spin-dots"><i></i><i></i><i></i><i></i></span>
+                </div>
                 <div class="lm-page-container">
                     <header class="content-header">
                         @yield('content-header')
@@ -286,6 +295,103 @@
                     var profileBtn = document.getElementById('lmProfileTrigger');
                     var profileMenu = document.getElementById('lmProfileMenu');
                     var themeBtn = document.getElementById('lmThemeToggle');
+                    var progressBar = document.getElementById('lmProgressBar');
+                    var progressTrack = document.getElementById('lmProgressTrack');
+                    var mainEl = document.getElementById('lmMain');
+                    var contentLoader = document.getElementById('lmContentLoader');
+                    var fullscreenLoader = document.getElementById('lmFullscreenLoader');
+                    var lastClickedSubmitBtn = null;
+
+                    var lmProgress = (function () {
+                        var current = 35;
+                        var trickleTimer = null;
+                        var hideTimer = null;
+                        var resetTimer = null;
+                        var spinnerTimer = null;
+
+                        function setWidth(pct) {
+                            current = pct;
+                            if (progressTrack) progressTrack.style.width = pct + '%';
+                        }
+
+                        function start(withContentSpinner) {
+                            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+                            if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
+                            if (trickleTimer) { clearInterval(trickleTimer); trickleTimer = null; }
+                            if (spinnerTimer) { clearTimeout(spinnerTimer); spinnerTimer = null; }
+
+                            if (progressBar) {
+                                progressBar.style.transition = 'opacity 140ms ease';
+                                progressBar.classList.add('is-visible');
+                            }
+                            if (progressTrack) {
+                                progressTrack.style.transition = 'none';
+                                setWidth(18);
+                                void progressTrack.offsetWidth;
+                                progressTrack.style.transition = 'width 320ms cubic-bezier(0.22, 0.61, 0.36, 1)';
+                                setWidth(38);
+                            }
+
+                            trickleTimer = setInterval(function () {
+                                if (current < 90) {
+                                    setWidth(Math.min(90, current + Math.max(0.6, (90 - current) * 0.08)));
+                                }
+                            }, 220);
+
+                            if (withContentSpinner) {
+                                spinnerTimer = setTimeout(function () {
+                                    if (mainEl) mainEl.classList.add('is-loading');
+                                    if (contentLoader) contentLoader.classList.add('is-visible');
+                                }, 55);
+                            }
+                        }
+
+                        function done() {
+                            if (trickleTimer) { clearInterval(trickleTimer); trickleTimer = null; }
+                            if (spinnerTimer) { clearTimeout(spinnerTimer); spinnerTimer = null; }
+                            if (mainEl) mainEl.classList.remove('is-loading');
+                            if (contentLoader) contentLoader.classList.remove('is-visible');
+                            if (fullscreenLoader) fullscreenLoader.classList.remove('is-visible');
+
+                            setWidth(100);
+                            hideTimer = setTimeout(function () {
+                                if (progressBar) progressBar.classList.remove('is-visible');
+                            }, 240);
+                            resetTimer = setTimeout(function () {
+                                if (progressTrack) {
+                                    progressTrack.style.transition = 'none';
+                                    setWidth(0);
+                                }
+                            }, 460);
+                        }
+
+                        return { start: start, done: done };
+                    })();
+
+                    // Finish initial top progress bar once DOM & scripts are ready
+                    if (document.readyState === 'complete') {
+                        lmProgress.done();
+                    } else {
+                        window.addEventListener('load', function () {
+                            lmProgress.done();
+                        });
+                        setTimeout(function () {
+                            lmProgress.done();
+                        }, 900);
+                    }
+
+                    // Reset loading UI when restoring from mobile/desktop Back-Forward Cache (bfcache)
+                    window.addEventListener('pageshow', function (event) {
+                        if (event.persisted) {
+                            lmProgress.done();
+                            document.querySelectorAll('.btn.is-loading').forEach(function (b) {
+                                b.classList.remove('is-loading');
+                            });
+                            document.querySelectorAll('form[data-lm-submitting]').forEach(function (f) {
+                                f.removeAttribute('data-lm-submitting');
+                            });
+                        }
+                    });
 
                     function setSidebarOpen(open) {
                         if (!sidebar || !backdrop) return;
@@ -365,13 +471,16 @@
                         event.preventDefault();
                         setProfileOpen(false);
                         swal({
-                            title: 'Do you want to log out?',
+                            title: 'Log out of Luminol?',
+                            text: 'You will be signed out of your current session.',
                             type: 'warning',
                             showCancelButton: true,
-                            confirmButtonColor: '#ef4444',
-                            cancelButtonColor: '#3f3f46',
-                            confirmButtonText: 'Log out'
+                            confirmButtonColor: '#e11d48',
+                            confirmButtonText: 'Log out',
+                            cancelButtonText: 'Cancel'
                         }, function () {
+                            if (fullscreenLoader) fullscreenLoader.classList.add('is-visible');
+                            lmProgress.start(false);
                             $.ajax({
                                 type: 'POST',
                                 url: '{{ route('auth.logout') }}',
@@ -383,8 +492,319 @@
                         });
                     });
 
+                    // Navigation link loading bar + centered content spinner
+                    document.addEventListener('click', function (e) {
+                        var submitTrigger = e.target.closest ? e.target.closest('button[type="submit"], input[type="submit"]') : null;
+                        if (submitTrigger) {
+                            lastClickedSubmitBtn = submitTrigger;
+                        }
+
+                        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        var link = e.target.closest ? e.target.closest('a[href]') : null;
+                        if (!link) return;
+
+                        var rawHref = link.getAttribute('href') || '';
+                        if (
+                            !rawHref ||
+                            rawHref.charAt(0) === '#' ||
+                            rawHref.indexOf('javascript:') === 0 ||
+                            rawHref.indexOf('mailto:') === 0 ||
+                            rawHref.indexOf('tel:') === 0 ||
+                            link.hasAttribute('download') ||
+                            (link.target && link.target !== '_self') ||
+                            link.hasAttribute('data-toggle') ||
+                            link.hasAttribute('data-dismiss') ||
+                            link.hasAttribute('data-action')
+                        ) {
+                            return;
+                        }
+
+                        var dest;
+                        try {
+                            dest = new URL(link.href, window.location.origin);
+                        } catch (err) {
+                            return;
+                        }
+
+                        if (dest.origin !== window.location.origin) return;
+                        if (dest.pathname === window.location.pathname && dest.search === window.location.search && dest.hash) return;
+
+                        if (link.classList.contains('lm-nav-item') && sidebar) {
+                            sidebar.querySelectorAll('.lm-nav-item.active').forEach(function (el) {
+                                el.classList.remove('active');
+                            });
+                            link.classList.add('active');
+                        }
+
+                        setSidebarOpen(false);
+                        setProfileOpen(false);
+                        lmProgress.start(true);
+                    });
+
+                    // Form submit loading bar + button spinner + animated confirm dialog
+                    document.addEventListener('submit', function (e) {
+                        if (e.defaultPrevented) return;
+                        var form = e.target;
+                        if (!form || form.tagName !== 'FORM') return;
+
+                        var confirmText = form.getAttribute('data-lm-confirm');
+                        if (confirmText && form.getAttribute('data-lm-confirmed') !== '1') {
+                            e.preventDefault();
+                            var confirmTitle = form.getAttribute('data-lm-confirm-title') || 'Confirm action';
+                            swal({
+                                title: confirmTitle,
+                                text: confirmText,
+                                type: 'warning',
+                                showCancelButton: true,
+                                confirmButtonColor: '#e11d48',
+                                confirmButtonText: 'Confirm',
+                                cancelButtonText: 'Cancel'
+                            }, function () {
+                                form.setAttribute('data-lm-confirmed', '1');
+                                var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                                if (typeof form.requestSubmit === 'function') {
+                                    form.requestSubmit(submitBtn || undefined);
+                                } else {
+                                    lmProgress.start(false);
+                                    form.submit();
+                                }
+                            });
+                            return;
+                        }
+
+                        if (form.getAttribute('data-lm-submitting') === '1') {
+                            e.preventDefault();
+                            return;
+                        }
+                        form.setAttribute('data-lm-submitting', '1');
+
+                        var submitter = e.submitter || lastClickedSubmitBtn || form.querySelector('button[type="submit"]');
+                        if (submitter && submitter.classList && submitter.classList.contains('btn')) {
+                            submitter.classList.add('is-loading');
+                        }
+                        lmProgress.start(false);
+                    });
+
+                    // Strip Bootstrap 3 stuck .focus class after pointer click on segmented buttons
+                    document.addEventListener('click', function (e) {
+                        var btn = e.target.closest ? e.target.closest('.btn') : null;
+                        if (btn) {
+                            setTimeout(function () {
+                                btn.classList.remove('focus');
+                                if (document.activeElement === btn && btn.blur) {
+                                    btn.blur();
+                                }
+                            }, 0);
+                        }
+                    });
+
+                    // Also handle programmatic form.submit() (e.g. avatar file picker onchange)
+                    document.addEventListener('change', function (e) {
+                        var input = e.target;
+                        if (input && input.id === 'adminAvatarFileInput' && input.files && input.files.length) {
+                            lmProgress.start(true);
+                        }
+                    });
+
+                    // jQuery AJAX progress bar (ignores background node health-check polling)
+                    $(document).on('ajaxSend', function (_event, _xhr, settings) {
+                        var u = (settings && settings.url) ? String(settings.url) : '';
+                        if (u.indexOf('/api/system') !== -1 || u.indexOf('/system-information') !== -1) return;
+                        lmProgress.start(false);
+                    });
+
+                    $(document).on('ajaxComplete', function (_event, _xhr, settings) {
+                        var u = (settings && settings.url) ? String(settings.url) : '';
+                        if (u.indexOf('/api/system') !== -1 || u.indexOf('/system-information') !== -1 || u.indexOf('/auth/logout') !== -1) return;
+                        lmProgress.done();
+                    });
+
                     $(function () {
                         $('[data-toggle="tooltip"]').tooltip();
+
+                        // Upgrade standard <select class="form-control"> to Luminol Custom Dropdown (1:1 with Client)
+                        setTimeout(function initLuminolSelects() {
+                            var activeDropdown = null;
+
+                            function closeActiveDropdown() {
+                                if (!activeDropdown) return;
+                                var closing = activeDropdown;
+                                activeDropdown = null;
+                                closing.trigger.classList.remove('is-open');
+                                closing.trigger.setAttribute('aria-expanded', 'false');
+                                closing.menu.classList.add('is-closing');
+                                setTimeout(function () {
+                                    if (closing.menu.parentNode) {
+                                        closing.menu.parentNode.removeChild(closing.menu);
+                                    }
+                                }, 140);
+                            }
+
+                            function positionMenu(trigger, menu) {
+                                var rect = trigger.getBoundingClientRect();
+                                var menuHeight = Math.min(menu.scrollHeight || 220, 260);
+                                var spaceBelow = window.innerHeight - rect.bottom - 12;
+                                var upward = spaceBelow < menuHeight && rect.top > spaceBelow;
+                                var width = Math.max(rect.width, 140);
+                                var left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+                                var top = upward ? Math.max(8, rect.top - menuHeight - 6) : rect.bottom + 6;
+
+                                menu.classList.toggle('is-upward', upward);
+                                menu.style.width = Math.round(width) + 'px';
+                                menu.style.left = Math.round(left) + 'px';
+                                menu.style.top = Math.round(top) + 'px';
+                            }
+
+                            document.querySelectorAll('select.form-control').forEach(function (select) {
+                                if (
+                                    select.multiple ||
+                                    select.classList.contains('select2-hidden-accessible') ||
+                                    select.hasAttribute('data-native-select') ||
+                                    select.getAttribute('data-lm-select') === '1'
+                                ) {
+                                    return;
+                                }
+
+                                select.setAttribute('data-lm-select', '1');
+                                select.style.display = 'none';
+
+                                var wrapper = document.createElement('div');
+                                wrapper.className = 'lm-select';
+
+                                var trigger = document.createElement('button');
+                                trigger.type = 'button';
+                                trigger.className = 'lm-select-trigger';
+                                trigger.setAttribute('aria-haspopup', 'listbox');
+                                trigger.setAttribute('aria-expanded', 'false');
+                                trigger.disabled = select.disabled;
+
+                                var labelSpan = document.createElement('span');
+                                labelSpan.className = 'lm-select-label';
+
+                                var chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                                chevron.setAttribute('viewBox', '0 0 24 24');
+                                chevron.setAttribute('width', '15');
+                                chevron.setAttribute('height', '15');
+                                chevron.setAttribute('fill', 'none');
+                                chevron.setAttribute('stroke', 'currentColor');
+                                chevron.setAttribute('stroke-width', '2');
+                                chevron.setAttribute('stroke-linecap', 'round');
+                                chevron.setAttribute('stroke-linejoin', 'round');
+                                chevron.setAttribute('class', 'lm-select-chevron');
+                                var chevronPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                                chevronPath.setAttribute('d', 'm6 9 6 6 6-6');
+                                chevron.appendChild(chevronPath);
+
+                                function syncLabel() {
+                                    var opt = select.options[select.selectedIndex];
+                                    labelSpan.textContent = opt ? opt.textContent : '';
+                                    trigger.disabled = select.disabled;
+                                }
+
+                                syncLabel();
+                                trigger.appendChild(labelSpan);
+                                trigger.appendChild(chevron);
+                                wrapper.appendChild(trigger);
+                                select.parentNode.insertBefore(wrapper, select.nextSibling);
+
+                                $(select).on('change.lmSelect', syncLabel);
+
+                                trigger.addEventListener('click', function (e) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    if (trigger.disabled) return;
+
+                                    if (activeDropdown && activeDropdown.trigger === trigger) {
+                                        closeActiveDropdown();
+                                        return;
+                                    }
+
+                                    closeActiveDropdown();
+
+                                    var menu = document.createElement('div');
+                                    menu.className = 'lm-select-menu';
+                                    menu.setAttribute('role', 'listbox');
+
+                                    Array.prototype.forEach.call(select.options, function (opt, idx) {
+                                        if (opt.disabled && opt.hidden) return;
+                                        var item = document.createElement('button');
+                                        item.type = 'button';
+                                        item.className = 'lm-select-option' + (idx === select.selectedIndex ? ' is-selected' : '');
+                                        item.setAttribute('role', 'option');
+                                        item.disabled = opt.disabled;
+
+                                        var txt = document.createElement('span');
+                                        txt.className = 'lm-select-option-text';
+                                        txt.textContent = opt.textContent;
+
+                                        var check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                                        check.setAttribute('viewBox', '0 0 24 24');
+                                        check.setAttribute('width', '14');
+                                        check.setAttribute('height', '14');
+                                        check.setAttribute('fill', 'none');
+                                        check.setAttribute('stroke', 'currentColor');
+                                        check.setAttribute('stroke-width', '2.2');
+                                        check.setAttribute('stroke-linecap', 'round');
+                                        check.setAttribute('stroke-linejoin', 'round');
+                                        check.setAttribute('class', 'lm-select-check');
+                                        var checkPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                                        checkPath.setAttribute('d', 'M20 6 9 17l-5-5');
+                                        check.appendChild(checkPath);
+
+                                        item.appendChild(txt);
+                                        item.appendChild(check);
+
+                                        item.addEventListener('click', function (ev) {
+                                            ev.preventDefault();
+                                            ev.stopPropagation();
+                                            if (select.selectedIndex !== idx) {
+                                                select.selectedIndex = idx;
+                                                syncLabel();
+                                                select.dispatchEvent(new Event('change', { bubbles: true }));
+                                                $(select).trigger('change');
+                                            }
+                                            closeActiveDropdown();
+                                        });
+
+                                        menu.appendChild(item);
+                                    });
+
+                                    document.body.appendChild(menu);
+                                    positionMenu(trigger, menu);
+                                    trigger.classList.add('is-open');
+                                    trigger.setAttribute('aria-expanded', 'true');
+                                    activeDropdown = { trigger: trigger, menu: menu };
+
+                                    var selectedEl = menu.querySelector('.is-selected');
+                                    if (selectedEl && selectedEl.scrollIntoView) {
+                                        selectedEl.scrollIntoView({ block: 'nearest' });
+                                    }
+                                });
+                            });
+
+                            document.addEventListener('pointerdown', function (e) {
+                                if (!activeDropdown) return;
+                                if (!activeDropdown.trigger.contains(e.target) && !activeDropdown.menu.contains(e.target)) {
+                                    closeActiveDropdown();
+                                }
+                            }, true);
+
+                            document.addEventListener('keydown', function (e) {
+                                if (e.key === 'Escape' && activeDropdown) {
+                                    closeActiveDropdown();
+                                }
+                            });
+
+                            window.addEventListener('resize', function () {
+                                if (activeDropdown) positionMenu(activeDropdown.trigger, activeDropdown.menu);
+                            });
+
+                            window.addEventListener('scroll', function (e) {
+                                if (!activeDropdown) return;
+                                if (activeDropdown.menu.contains(e.target)) return;
+                                positionMenu(activeDropdown.trigger, activeDropdown.menu);
+                            }, true);
+                        }, 0);
                     });
                 })();
             </script>

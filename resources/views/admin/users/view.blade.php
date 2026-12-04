@@ -66,7 +66,7 @@
         </form>
 
         @if($user->avatar_url)
-            <form action="{{ route('admin.users.avatar.delete', $user->id) }}" method="POST" style="margin:0; display:inline-flex;" onsubmit="return confirm('Remove custom avatar for {{ $user->username }}?');">
+            <form action="{{ route('admin.users.avatar.delete', $user->id) }}" method="POST" style="margin:0; display:inline-flex;" data-lm-confirm-title="Remove avatar?" data-lm-confirm="Remove custom avatar for {{ $user->username }} and revert to the default Luminol avatar?">
                 {!! csrf_field() !!}
                 {!! method_field('DELETE') !!}
                 <button type="submit" class="btn btn-sm btn-danger">
@@ -185,7 +185,7 @@
                         </span>
                     </div>
                     @if($user->use_totp)
-                        <form action="{{ route('admin.users.two-factor.disable', $user->id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Disable 2FA for {{ $user->username }}?');">
+                        <form action="{{ route('admin.users.two-factor.disable', $user->id) }}" method="POST" style="margin:0;" data-lm-confirm-title="Disable Two-Step Verification?" data-lm-confirm="Disable authenticator 2FA for {{ $user->username }}?">
                             {!! csrf_field() !!}
                             {!! method_field('DELETE') !!}
                             <button type="submit" class="btn btn-xs btn-danger">Disable 2FA</button>
@@ -208,7 +208,7 @@
                                     @endif
                                 </div>
                             </div>
-                            <form action="{{ route('admin.users.passkeys.delete', [$user->id, $pk->id]) }}" method="POST" style="margin:0;" onsubmit="return confirm('Remove passkey {{ $pk->name }}?');">
+                            <form action="{{ route('admin.users.passkeys.delete', [$user->id, $pk->id]) }}" method="POST" style="margin:0;" data-lm-confirm-title="Remove passkey?" data-lm-confirm="Remove passkey {{ $pk->name }} from {{ $user->username }}'s account?">
                                 {!! csrf_field() !!}
                                 {!! method_field('DELETE') !!}
                                 <button type="submit" class="btn btn-xs btn-danger">Remove</button>
@@ -230,7 +230,7 @@
                                     Last used: {{ $apiKey->last_used_at ? $apiKey->last_used_at->diffForHumans() : 'Never' }}
                                 </div>
                             </div>
-                            <form action="{{ route('admin.users.api-keys.delete', [$user->id, $apiKey->identifier]) }}" method="POST" style="margin:0;" onsubmit="return confirm('Revoke API key {{ $apiKey->identifier }}?');">
+                            <form action="{{ route('admin.users.api-keys.delete', [$user->id, $apiKey->identifier]) }}" method="POST" style="margin:0;" data-lm-confirm-title="Revoke API key?" data-lm-confirm="Permanently revoke Client API key {{ $apiKey->identifier }}?">
                                 {!! csrf_field() !!}
                                 {!! method_field('DELETE') !!}
                                 <button type="submit" class="btn btn-xs btn-danger">Revoke</button>
@@ -249,7 +249,7 @@
                                 <strong style="font-size:12.5px;">{{ $ssh->name }}</strong>
                                 <div class="text-muted" style="word-break:break-all;"><code>SHA256:{{ $ssh->fingerprint }}</code></div>
                             </div>
-                            <form action="{{ route('admin.users.ssh-keys.delete', [$user->id, $ssh->id]) }}" method="POST" style="margin:0;" onsubmit="return confirm('Remove SSH key {{ $ssh->name }}?');">
+                            <form action="{{ route('admin.users.ssh-keys.delete', [$user->id, $ssh->id]) }}" method="POST" style="margin:0;" data-lm-confirm-title="Remove SSH key?" data-lm-confirm="Remove SSH public key {{ $ssh->name }} from {{ $user->username }}'s account?">
                                 {!! csrf_field() !!}
                                 {!! method_field('DELETE') !!}
                                 <button type="submit" class="btn btn-xs btn-danger">Remove</button>
@@ -427,7 +427,7 @@
                 <p class="no-margin text-muted">All servers owned by this account must be transferred or removed before deleting this user.</p>
             </div>
             <div class="box-footer text-right">
-                <form action="{{ route('admin.users.delete', $user->id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Permanently delete user {{ $user->username }}?');">
+                <form action="{{ route('admin.users.delete', $user->id) }}" method="POST" style="margin:0;" data-lm-confirm-title="Delete user account?" data-lm-confirm="Permanently delete user {{ $user->username }}? This action cannot be undone.">
                     {!! csrf_field() !!}
                     {!! method_field('DELETE') !!}
                     <button id="delete" type="submit" class="btn btn-sm btn-danger" {{ $user->servers->count() < 1 ? '' : 'disabled' }}>
