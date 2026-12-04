@@ -18,7 +18,7 @@
         <h3 class="box-title">All Users ({{ $users->total() }})</h3>
         <div class="box-tools">
             <form action="{{ route('admin.users') }}" method="GET" style="margin:0;">
-                <div class="input-group input-group-sm" style="width: 260px;">
+                <div class="input-group input-group-sm lm-search-group">
                     <input type="text" name="query" class="form-control" value="{{ $search ?? request()->input('query') }}" placeholder="Search users…">
                     <div class="input-group-btn">
                         <button type="submit" class="btn btn-default" aria-label="Search"><i class="fa fa-search"></i></button>
