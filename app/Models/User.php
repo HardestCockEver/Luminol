@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Pterodactyl\Contracts\Models\Identifiable;
 use Pterodactyl\Models\Traits\HasAccessTokens;
 use Illuminate\Auth\Passwords\CanResetPassword;
+use Pterodactyl\Services\Users\UserAvatarService;
 use Pterodactyl\Traits\Helpers\AvailableLanguages;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
@@ -41,6 +42,10 @@ use Pterodactyl\Notifications\SendPasswordReset as ResetPasswordNotification;
  * @property string|null $totp_secret
  * @property \Illuminate\Support\Carbon|null $totp_authenticated_at
  * @property bool $gravatar
+ * @property string|null $avatar_path
+ * @property array|null $preferences
+ * @property string|null $avatar_url
+ * @property string $display_avatar_url
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Database\Eloquent\Collection|\Pterodactyl\Models\ApiKey[] $apiKeys
@@ -135,6 +140,8 @@ class User extends Model implements
         'totp_secret',
         'totp_authenticated_at',
         'gravatar',
+        'avatar_path',
+        'preferences',
         'root_admin',
     ];
 
@@ -145,6 +152,7 @@ class User extends Model implements
         'root_admin' => 'boolean',
         'use_totp' => 'boolean',
         'gravatar' => 'boolean',
+        'preferences' => 'array',
         'totp_authenticated_at' => 'datetime',
     ];
 
@@ -179,6 +187,8 @@ class User extends Model implements
         'language' => 'string',
         'use_totp' => 'boolean',
         'totp_secret' => 'nullable|string',
+        'avatar_path' => 'sometimes|nullable|string|max:255',
+        'preferences' => 'sometimes|nullable|array',
     ];
 
     /**
@@ -200,9 +210,46 @@ class User extends Model implements
      */
     public function toVueObject(): array
     {
-        return Collection::make($this->toArray())->except(['id', 'external_id'])
-            ->merge(['identifier' => $this->identifier])
+        return Collection::make($this->toArray())->except(['id', 'external_id', 'avatar_path'])
+            ->merge([
+                'identifier' => $this->identifier,
+                'avatar_url' => $this->avatar_url,
+                'preferences' => $this->preferences,
+            ])
             ->toArray();
+    }
+
+    /**
+     * Public URL to the user's custom uploaded avatar, or null if using default.
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (empty($this->avatar_path)) {
+            return null;
+        }
+
+        $normalized = ltrim($this->avatar_path, '/');
+        if (!is_file(public_path($normalized))) {
+            return null;
+        }
+
+        return '/' . $normalized;
+    }
+
+    /**
+     * Public URL to the user's custom avatar, or deterministic Luminol Beam SVG data URI.
+     */
+    public function getDisplayAvatarUrlAttribute(): string
+    {
+        return $this->avatar_url ?? UserAvatarService::generateBeamSvgDataUri($this->uuid ?: $this->username);
+    }
+
+    /**
+     * Return merged Luminol preferences for this user.
+     */
+    public function resolvedPreferences(): array
+    {
+        return UserAvatarService::sanitizePreferences(is_array($this->preferences) ? $this->preferences : []);
     }
 
     /**

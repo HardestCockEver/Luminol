@@ -24,9 +24,33 @@ Route::post('/ai/chat', [Client\AiAssistantController::class, 'chat'])
     ->middleware('throttle:30,1')
     ->name('api:client.ai.chat');
 
+Route::prefix('/luminol')->withoutMiddleware(RequireTwoFactorAuthentication::class)->group(function () {
+    Route::get('/version', function (Pterodactyl\Services\Helpers\SoftwareVersionService $version) {
+        return response()->json([
+            'panel' => 'Luminol',
+            'channel' => 'alpha',
+            'version' => config('app.version', '0.1'),
+            'latest_version' => $version->getPanel(),
+            'is_latest' => $version->isLatestPanel(),
+            'repository' => $version->getGithubUrl(),
+            'release_url' => $version->getReleaseUrl(),
+        ]);
+    })->name('api:client.luminol.version');
+
+    Route::post('/assistant/chat', [Client\AiAssistantController::class, 'chat'])
+        ->middleware('throttle:30,1')
+        ->name('api:client.luminol.assistant');
+    Route::post('/avatar', [Client\AccountController::class, 'updateAvatar']);
+    Route::delete('/avatar', [Client\AccountController::class, 'deleteAvatar']);
+    Route::put('/preferences', [Client\AccountController::class, 'updatePreferences']);
+});
+
 Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
     Route::prefix('/')->withoutMiddleware(RequireTwoFactorAuthentication::class)->group(function () {
         Route::get('/', [Client\AccountController::class, 'index'])->name('api:client.account');
+        Route::post('/avatar', [Client\AccountController::class, 'updateAvatar'])->name('api:client.account.avatar');
+        Route::delete('/avatar', [Client\AccountController::class, 'deleteAvatar'])->name('api:client.account.avatar.delete');
+        Route::put('/preferences', [Client\AccountController::class, 'updatePreferences'])->name('api:client.account.preferences');
         Route::get('/two-factor', [Client\TwoFactorController::class, 'index']);
         Route::post('/two-factor', [Client\TwoFactorController::class, 'store']);
         Route::post('/two-factor/disable', [Client\TwoFactorController::class, 'delete']);

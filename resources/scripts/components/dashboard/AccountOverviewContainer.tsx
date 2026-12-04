@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { useStoreState } from 'easy-peasy';
-import { CircleUserRound, Fingerprint, KeyRound, Mail, ShieldCheck } from 'lucide';
+import { useRef, useState } from 'react';
+import { CircleUserRound, Fingerprint, ImagePlus, KeyRound, Mail, ShieldCheck, Trash2 } from 'lucide';
 import styled from 'styled-components/macro';
 import { useLocation } from 'react-router-dom';
 import UpdatePasswordForm from '@/components/dashboard/forms/UpdatePasswordForm';
@@ -10,8 +10,12 @@ import ConfigurePasskeysForm from '@/components/dashboard/forms/ConfigurePasskey
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import MessageBox from '@/components/MessageBox';
+import Avatar from '@/components/Avatar';
+import { deleteAccountAvatar, uploadAccountAvatar } from '@/api/account/avatar';
+import { httpErrorToHuman } from '@/api/http';
+import useFlash from '@/plugins/useFlash';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
-import { ApplicationStore } from '@/state';
+import { useStoreActions, useStoreState } from '@/state/hooks';
 
 const AccountPage = styled(PageContentBlock)`
     max-width: 1040px;
@@ -65,36 +69,96 @@ const PageHeader = styled.header`
 
 const Identity = styled.div`
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 14px;
     margin-bottom: 16px;
-    padding: 12px 16px;
+    padding: 14px 18px;
     background: var(--luminol-surface, #1c1c1c);
-    border: 1px solid var(--luminol-border, #383838);
-    border-radius: 10px;
+    border: 1px solid var(--luminol-border-subtle, #383838);
+    border-radius: 12px;
+`;
 
-    > span {
-        display: flex;
-        flex: none;
-        color: var(--luminol-text-secondary, #a3a3a3);
-    }
+const IdentityLeft = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1 1 240px;
+`;
 
-    > div {
-        min-width: 0;
-    }
+const IdentityAvatarFrame = styled.span`
+    display: block;
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--luminol-surface, #1c1c1c), 0 0 0 3px var(--luminol-border, #383838);
+`;
+
+const IdentityMeta = styled.div`
+    min-width: 0;
 
     p {
         margin: 0;
         overflow-wrap: anywhere;
         color: var(--luminol-text-secondary, #a3a3a3);
-        font-size: 12px;
+        font-size: 12.5px;
         line-height: 18px;
     }
 
     strong {
         color: var(--luminol-text, #ededed);
-        font-size: var(--luminol-ui-font-size, 13px);
-        font-weight: 500;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    small {
+        display: block;
+        margin-top: 2px;
+        color: var(--luminol-text-muted, #8a8a8a);
+        font-size: 11.5px;
+    }
+`;
+
+const AvatarActions = styled.div`
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+`;
+
+const AvatarButton = styled.button<{ $danger?: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid
+        ${(p) =>
+            p.$danger
+                ? 'var(--luminol-danger-border, rgba(244, 63, 94, 0.34))'
+                : 'var(--luminol-border-subtle, #2e2e2e)'};
+    background: ${(p) =>
+        p.$danger ? 'var(--luminol-danger-bg, rgba(244, 63, 94, 0.12))' : 'var(--luminol-hover, #242424)'};
+    color: ${(p) => (p.$danger ? 'var(--luminol-danger-text, #fca5a5)' : 'var(--luminol-text, #f0f0f0)')};
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+
+    &:hover:not(:disabled) {
+        background: ${(p) => (p.$danger ? 'rgba(244, 63, 94, 0.2)' : 'var(--luminol-border-subtle, #2e2e2e)')};
+        border-color: ${(p) => (p.$danger ? 'rgba(244, 63, 94, 0.5)' : 'var(--luminol-border, #3a3a3a)')};
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
     }
 `;
 
@@ -167,7 +231,46 @@ const SectionFlashes = styled(FlashMessageRender)`
 
 export default () => {
     const { state } = useLocation<undefined | { twoFactorRedirect?: boolean }>();
-    const user = useStoreState((state: ApplicationStore) => state.user.data);
+    const user = useStoreState((state) => state.user.data);
+    const updateUserData = useStoreActions((actions) => actions.user.updateUserData);
+    const { addError, clearFlashes } = useFlash();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [avatarBusy, setAvatarBusy] = useState(false);
+
+    const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+
+        clearFlashes('account:avatar');
+        if (file.size > 4 * 1024 * 1024) {
+            addError({ key: 'account:avatar', message: 'Avatar image must be 4 MB or smaller.' });
+            return;
+        }
+
+        setAvatarBusy(true);
+        try {
+            const avatarUrl = await uploadAccountAvatar(file);
+            updateUserData({ avatarUrl });
+        } catch (error) {
+            addError({ key: 'account:avatar', message: httpErrorToHuman(error) });
+        } finally {
+            setAvatarBusy(false);
+        }
+    };
+
+    const handleAvatarRemove = async () => {
+        clearFlashes('account:avatar');
+        setAvatarBusy(true);
+        try {
+            await deleteAccountAvatar();
+            updateUserData({ avatarUrl: null });
+        } catch (error) {
+            addError({ key: 'account:avatar', message: httpErrorToHuman(error) });
+        } finally {
+            setAvatarBusy(false);
+        }
+    };
 
     return (
         <AccountPage title={'Account Settings'}>
@@ -176,20 +279,59 @@ export default () => {
                     <LuminolIcon icon={CircleUserRound} size={19} reducedMotion={'always'} />
                     Account settings
                 </h1>
-                <p>Manage your sign-in details and keep your account secure.</p>
+                <p>Manage your profile avatar, sign-in details, and account security.</p>
             </PageHeader>
+
+            <SectionFlashes byKey={'account:avatar'} />
 
             {user && (
                 <Identity>
-                    <span aria-hidden={'true'}>
-                        <LuminolIcon icon={CircleUserRound} size={22} reducedMotion={'always'} />
-                    </span>
-                    <div>
-                        <p>
-                            Signed in as <strong>{user.username}</strong>
-                        </p>
-                        <p>{user.email}</p>
-                    </div>
+                    <IdentityLeft>
+                        <IdentityAvatarFrame aria-hidden={'true'}>
+                            <Avatar.User size={56} />
+                        </IdentityAvatarFrame>
+                        <IdentityMeta>
+                            <p>
+                                Signed in as <strong>{user.username}</strong>
+                            </p>
+                            <p>{user.email}</p>
+                            <small>
+                                {user.avatarUrl
+                                    ? 'Custom profile avatar · PNG, JPG, WebP, or GIF up to 4 MB'
+                                    : 'Using default Luminol avatar · PNG, JPG, WebP, or GIF up to 4 MB'}
+                            </small>
+                        </IdentityMeta>
+                    </IdentityLeft>
+                    <AvatarActions>
+                        <input
+                            ref={fileInputRef}
+                            type={'file'}
+                            accept={'image/png,image/jpeg,image/webp,image/gif'}
+                            style={{ display: 'none' }}
+                            onChange={handleAvatarChange}
+                        />
+                        <AvatarButton
+                            type={'button'}
+                            disabled={avatarBusy}
+                            data-luminol-ripple='false'
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            <LuminolIcon icon={ImagePlus} size={15} reducedMotion={'always'} />
+                            <span>{avatarBusy ? 'Saving…' : 'Change avatar'}</span>
+                        </AvatarButton>
+                        {user.avatarUrl && (
+                            <AvatarButton
+                                type={'button'}
+                                $danger
+                                disabled={avatarBusy}
+                                data-luminol-ripple='false'
+                                onClick={handleAvatarRemove}
+                            >
+                                <LuminolIcon icon={Trash2} size={14} reducedMotion={'always'} />
+                                <span>Remove avatar</span>
+                            </AvatarButton>
+                        )}
+                    </AvatarActions>
                 </Identity>
             )}
 

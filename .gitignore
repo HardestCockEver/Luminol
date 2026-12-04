@@ -37,3 +37,4 @@ resources/lang/locales.js
 result
 /.claude
 /hi.jpg
+/public/uploads/avatars

@@ -49,7 +49,7 @@ export default ({ activity, children }: Props) => {
         <div className={classNames(style.entry, 'grid grid-cols-10 py-4 group')}>
             <div className={'hidden sm:flex sm:col-span-1 items-center justify-center select-none'}>
                 <div className={classNames(style.avatar, 'flex items-center w-10 h-10 rounded-full overflow-hidden')}>
-                    <Avatar name={actor?.uuid || 'system'} />
+                    <Avatar name={actor?.uuid || 'system'} src={actor?.image} size={40} />
                 </div>
             </div>
             <div className={'col-span-10 sm:col-span-9 flex'}>

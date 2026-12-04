@@ -28,6 +28,9 @@ return [
         'account' => [
             'email-changed' => 'Changed email from :old to :new',
             'password-changed' => 'Changed password',
+            'avatar-changed' => 'Updated profile avatar',
+            'avatar-removed' => 'Removed custom profile avatar',
+            'preferences-updated' => 'Updated interface preferences',
         ],
         'api-key' => [
             'create' => 'Created new API key :identifier',

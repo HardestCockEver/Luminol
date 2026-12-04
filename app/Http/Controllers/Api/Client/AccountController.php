@@ -8,6 +8,7 @@ use Illuminate\Auth\AuthManager;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Facades\Activity;
 use Illuminate\Support\Facades\RateLimiter;
+use Pterodactyl\Services\Users\UserAvatarService;
 use Pterodactyl\Services\Users\UserUpdateService;
 use Pterodactyl\Transformers\Api\Client\AccountTransformer;
 use Pterodactyl\Http\Requests\Api\Client\Account\UpdateEmailRequest;
@@ -88,5 +89,62 @@ class AccountController extends ClientApiController
         }
 
         return new JsonResponse([], Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Upload or replace the authenticated user's custom profile avatar.
+     */
+    public function updateAvatar(Request $request, UserAvatarService $avatarService): JsonResponse
+    {
+        $request->validate([
+            'avatar' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
+        ]);
+
+        $updated = $avatarService->store($request->user(), $request->file('avatar'));
+
+        Activity::event('user:account.avatar-changed')->log();
+
+        return new JsonResponse([
+            'avatar_url' => $updated->avatar_url,
+        ]);
+    }
+
+    /**
+     * Remove the authenticated user's custom profile avatar.
+     */
+    public function deleteAvatar(Request $request, UserAvatarService $avatarService): JsonResponse
+    {
+        $avatarService->remove($request->user());
+
+        Activity::event('user:account.avatar-removed')->log();
+
+        return new JsonResponse([], Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Persist Luminol UI & editor preferences for the authenticated user.
+     */
+    public function updatePreferences(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($request->boolean('reset')) {
+            $user->forceFill(['preferences' => null])->save();
+
+            return new JsonResponse([
+                'preferences' => UserAvatarService::DEFAULT_PREFERENCES,
+            ]);
+        }
+
+        $sanitized = UserAvatarService::sanitizePreferences(
+            $request->except(['reset']),
+            is_array($user->preferences) ? $user->preferences : null
+        );
+
+        $user->forceFill(['preferences' => $sanitized])->save();
+
+        return new JsonResponse([
+            'preferences' => $sanitized,
+        ]);
     }
 }

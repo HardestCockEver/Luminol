@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled, { keyframes } from 'styled-components/macro';
 import { ArrowUp, Check, Copy, RotateCcw, Sparkles, Square, Trash2 } from 'lucide';
+import Avatar from '@/components/Avatar';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import { useLuminolPreferences } from '@/components/luminol/LuminolPreferences';
 import { AiChatMessage, streamLuminolAiChat } from '@/api/ai/streamLuminolAiChat';
 
-export interface LuminolSiriAiProps {
+export interface LuminolAssistantProps {
     open: boolean;
     onRequestClose: () => void;
 }
@@ -59,7 +60,7 @@ const PROMPT_SEAMLESS_GRADIENT = `linear-gradient(
     #38bdf8 100%
 )`;
 
-const siriOrbitWaveA = keyframes`
+const assistantOrbitWaveA = keyframes`
     0% {
         transform: translate3d(-47%, -52%, 0) rotate(0deg) scale3d(1.06, 0.95, 1);
     }
@@ -77,7 +78,7 @@ const siriOrbitWaveA = keyframes`
     }
 `;
 
-const siriOrbitWaveB = keyframes`
+const assistantOrbitWaveB = keyframes`
     0% {
         transform: translate3d(-53%, -48%, 0) rotate(360deg) scale3d(0.95, 1.06, 1);
     }
@@ -92,7 +93,7 @@ const siriOrbitWaveB = keyframes`
     }
 `;
 
-const siriScreenBassPulse = keyframes`
+const assistantScreenBassPulse = keyframes`
     0%, 100% {
         opacity: 0.62;
         transform: scale3d(1, 1, 1);
@@ -214,7 +215,7 @@ const OutsideShield = styled.div<{ $interactive: boolean }>`
     -webkit-tap-highlight-color: transparent;
 `;
 
-const SiriGlowViewport = styled.div<{ $entered: boolean; $streaming: boolean }>`
+const AmbientGlowViewport = styled.div<{ $entered: boolean; $streaming: boolean }>`
     position: fixed;
     inset: 0;
     z-index: 1190;
@@ -225,13 +226,13 @@ const SiriGlowViewport = styled.div<{ $entered: boolean; $streaming: boolean }>`
     will-change: opacity;
 `;
 
-const SiriDeepAuraBlur = styled.div<{ $energetic: boolean }>`
+const AmbientDeepAuraBlur = styled.div<{ $energetic: boolean }>`
     position: absolute;
     inset: 0;
     filter: blur(28px);
     mix-blend-mode: screen;
-    animation: ${siriScreenBassPulse} ${(p) => (p.$energetic ? '1.08s' : '2.15s')} cubic-bezier(0.22, 0.61, 0.36, 1)
-        infinite;
+    animation: ${assistantScreenBassPulse} ${(p) => (p.$energetic ? '1.08s' : '2.15s')}
+        cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
     will-change: transform, opacity;
 
     @media (max-width: 640px) {
@@ -239,7 +240,7 @@ const SiriDeepAuraBlur = styled.div<{ $energetic: boolean }>`
     }
 `;
 
-const SiriDeepAuraRing = styled.div`
+const AmbientDeepAuraRing = styled.div`
     position: absolute;
     inset: -16px;
     padding: 30px;
@@ -255,7 +256,7 @@ const SiriDeepAuraRing = styled.div`
     }
 `;
 
-const SiriMidRibbonBlur = styled.div<{ $streaming: boolean }>`
+const AmbientMidRibbonBlur = styled.div<{ $streaming: boolean }>`
     position: absolute;
     inset: 0;
     opacity: ${(p) => (p.$streaming ? 0.98 : 0.88)};
@@ -268,7 +269,7 @@ const SiriMidRibbonBlur = styled.div<{ $streaming: boolean }>`
     }
 `;
 
-const SiriMidRibbonRing = styled.div`
+const AmbientMidRibbonRing = styled.div`
     position: absolute;
     inset: -12px;
     padding: 18px;
@@ -284,14 +285,14 @@ const SiriMidRibbonRing = styled.div`
     }
 `;
 
-const SiriSpecularCoreBlur = styled.div`
+const AmbientSpecularCoreBlur = styled.div`
     position: absolute;
     inset: 0;
     opacity: 0.94;
     filter: blur(1px) saturate(1.2) brightness(1.26);
 `;
 
-const SiriSpecularCoreRing = styled.div`
+const AmbientSpecularCoreRing = styled.div`
     position: absolute;
     inset: -4px;
     padding: 6.5px;
@@ -301,7 +302,7 @@ const SiriSpecularCoreRing = styled.div`
     mask-composite: exclude;
 `;
 
-const SiriLiquidWaveA = styled.div<{ $fast?: boolean }>`
+const AmbientLiquidWaveA = styled.div<{ $fast?: boolean }>`
     position: absolute;
     top: 50%;
     left: 50%;
@@ -318,11 +319,11 @@ const SiriLiquidWaveA = styled.div<{ $fast?: boolean }>`
         #b84dff 326deg,
         #2ecfff 360deg
     );
-    animation: ${siriOrbitWaveA} ${(p) => (p.$fast ? '4.4s' : '8.6s')} linear infinite;
+    animation: ${assistantOrbitWaveA} ${(p) => (p.$fast ? '4.4s' : '8.6s')} linear infinite;
     will-change: transform;
 `;
 
-const SiriLiquidWaveB = styled.div<{ $fast?: boolean }>`
+const AmbientLiquidWaveB = styled.div<{ $fast?: boolean }>`
     position: absolute;
     top: 50%;
     left: 50%;
@@ -339,7 +340,7 @@ const SiriLiquidWaveB = styled.div<{ $fast?: boolean }>`
         #e04aff 322deg,
         #ff4791 360deg
     );
-    animation: ${siriOrbitWaveB} ${(p) => (p.$fast ? '6.2s' : '12.4s')} linear infinite;
+    animation: ${assistantOrbitWaveB} ${(p) => (p.$fast ? '6.2s' : '12.4s')} linear infinite;
     will-change: transform;
 `;
 
@@ -383,7 +384,7 @@ const ChatPanel = styled.div`
     flex-direction: column;
     max-height: min(54vh, 430px, calc(var(--ai-vv-height, 100vh) - 108px));
     min-height: 92px;
-    background: #101010;
+    background: #0c0c0f;
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 18px;
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
@@ -396,7 +397,7 @@ const ChatHeader = styled.div`
     justify-content: space-between;
     padding: 9px 12px 9px 14px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    background: #161616;
+    background: #141418;
 `;
 
 const ChatHeaderBrand = styled.div`
@@ -463,15 +464,42 @@ const ChatScroll = styled.div`
 
 const UserBubbleRow = styled.div`
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    margin-top: 2px;
+`;
+
+const SenderMeta = styled.div<{ $align?: 'left' | 'right' }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+    letter-spacing: 0.01em;
+    color: ${(p) => (p.$align === 'right' ? '#7dd3fc' : '#c4b5fd')};
+    user-select: none;
+`;
+
+const SenderUserAvatar = styled.span`
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
 `;
 
 const UserBubble = styled.div`
     max-width: 84%;
-    padding: 9px 13px;
-    border-radius: 15px 15px 4px 15px;
-    background: #222222;
-    color: #f5f5f5;
+    padding: 9.5px 14px;
+    border-radius: 16px 4px 16px 16px;
+    background: linear-gradient(145deg, rgba(14, 165, 233, 0.24) 0%, rgba(2, 132, 199, 0.14) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(186, 230, 253, 0.12);
+    color: #f8fafc;
     font-size: 13.5px;
     line-height: 1.5;
     white-space: pre-wrap;
@@ -480,32 +508,44 @@ const UserBubble = styled.div`
 
 const AssistantRow = styled.div`
     display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 5px;
+    margin-top: 2px;
 `;
 
-const MiniSiriOrb = styled.span<{ $active?: boolean }>`
+const MiniAssistantOrb = styled.span<{ $active?: boolean }>`
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
     width: 18px;
     height: 18px;
-    margin-top: 2px;
-    color: ${(p) => (p.$active ? '#ffffff' : '#b5b5b5')};
-    transition: color 200ms ease;
+    border-radius: 6px;
+    background: ${(p) => (p.$active ? 'rgba(168, 85, 247, 0.24)' : 'rgba(168, 85, 247, 0.14)')};
+    border: 1px solid ${(p) => (p.$active ? 'rgba(192, 132, 252, 0.45)' : 'rgba(192, 132, 252, 0.24)')};
+    color: ${(p) => (p.$active ? '#e9d5ff' : '#c4b5fd')};
+    transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease;
 `;
 
 const AssistantContent = styled.div`
-    flex: 1;
+    width: 100%;
+    max-width: 94%;
     min-width: 0;
-    color: #e5e5e5;
+    padding: 11px 14px;
+    border-radius: 4px 16px 16px 16px;
+    background: #16161b;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-left: 2.5px solid rgba(168, 85, 247, 0.65);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    color: #e5e5ea;
     font-size: 13.5px;
     line-height: 1.58;
     word-break: break-word;
 
     p {
         margin: 0 0 8px;
+        color: inherit;
     }
 
     p:last-child {
@@ -530,7 +570,7 @@ const AssistantContent = styled.div`
     code.luminol-inline-code {
         padding: 1.5px 5.5px;
         border-radius: 5px;
-        background: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.09);
         color: #f5f5f5;
         font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: calc(var(--luminol-code-font-size, 13px) - 1px);
@@ -540,7 +580,7 @@ const AssistantContent = styled.div`
 const CodeBlockWrap = styled.div`
     margin: 8px 0;
     border-radius: 10px;
-    background: #0a0a0a;
+    background: #09090b;
     border: 1px solid rgba(255, 255, 255, 0.08);
     overflow: hidden;
 `;
@@ -550,7 +590,7 @@ const CodeBlockHeader = styled.div`
     align-items: center;
     justify-content: space-between;
     padding: 5px 10px;
-    background: #161616;
+    background: #121216;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     font-size: 11px;
     color: #8f8f8f;
@@ -569,7 +609,7 @@ const CodeCopyBtn = styled.button`
     font-family: 'Geist Variable', Geist, system-ui, sans-serif;
     font-size: 11px;
     cursor: pointer;
-    transition: color 120ms ease, background-color 120ms ease;
+    transition: color 120ms ease, background-color 140ms ease;
 
     &:hover {
         color: #ffffff;
@@ -944,7 +984,7 @@ const renderAssistantMarkdown = (content: string): React.ReactNode => {
     return blocks;
 };
 
-const LuminolSiriAi: React.FC<LuminolSiriAiProps> = ({ open, onRequestClose }) => {
+const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClose }) => {
     const { preferences } = useLuminolPreferences();
     const isOptimize = preferences.visualMode === 'optimize';
     const [mounted, setMounted] = useState(open);
@@ -1107,7 +1147,8 @@ const LuminolSiriAi: React.FC<LuminolSiriAiProps> = ({ open, onRequestClose }) =
             if (err?.name === 'AbortError') {
                 return;
             }
-            const errMessage = typeof err?.message === 'string' && err.message ? err.message : 'Không thể kết nối AI.';
+            const errMessage =
+                typeof err?.message === 'string' && err.message ? err.message : 'Không thể kết nối Assistant.';
             setTurns((prev) => prev.map((t) => (t.id === assistantTurnId ? { ...t, error: errMessage } : t)));
         } finally {
             if (abortRef.current === controller) {
@@ -1187,38 +1228,38 @@ const LuminolSiriAi: React.FC<LuminolSiriAiProps> = ({ open, onRequestClose }) =
     return createPortal(
         <>
             <OutsideShield $interactive={open} onClick={handleOutsideShieldClick} aria-hidden={'true'} />
-            <SiriGlowViewport $entered={entered} $streaming={streaming} aria-hidden={'true'}>
+            <AmbientGlowViewport $entered={entered} $streaming={streaming} aria-hidden={'true'}>
                 {isOptimize ? (
                     <OptimizeCleanFrame $streaming={streaming} />
                 ) : (
                     <>
-                        <SiriDeepAuraBlur $energetic={energetic}>
-                            <SiriDeepAuraRing>
-                                <SiriLiquidWaveA $fast={streaming} />
-                                <SiriLiquidWaveB $fast={streaming} />
-                            </SiriDeepAuraRing>
-                        </SiriDeepAuraBlur>
-                        <SiriMidRibbonBlur $streaming={streaming}>
-                            <SiriMidRibbonRing>
-                                <SiriLiquidWaveA $fast={streaming} />
-                                <SiriLiquidWaveB $fast={streaming} />
-                            </SiriMidRibbonRing>
-                        </SiriMidRibbonBlur>
-                        <SiriSpecularCoreBlur>
-                            <SiriSpecularCoreRing>
-                                <SiriLiquidWaveA $fast={streaming} />
-                            </SiriSpecularCoreRing>
-                        </SiriSpecularCoreBlur>
+                        <AmbientDeepAuraBlur $energetic={energetic}>
+                            <AmbientDeepAuraRing>
+                                <AmbientLiquidWaveA $fast={streaming} />
+                                <AmbientLiquidWaveB $fast={streaming} />
+                            </AmbientDeepAuraRing>
+                        </AmbientDeepAuraBlur>
+                        <AmbientMidRibbonBlur $streaming={streaming}>
+                            <AmbientMidRibbonRing>
+                                <AmbientLiquidWaveA $fast={streaming} />
+                                <AmbientLiquidWaveB $fast={streaming} />
+                            </AmbientMidRibbonRing>
+                        </AmbientMidRibbonBlur>
+                        <AmbientSpecularCoreBlur>
+                            <AmbientSpecularCoreRing>
+                                <AmbientLiquidWaveA $fast={streaming} />
+                            </AmbientSpecularCoreRing>
+                        </AmbientSpecularCoreBlur>
                     </>
                 )}
-            </SiriGlowViewport>
+            </AmbientGlowViewport>
             <DockPositioner
                 ref={dockRef}
                 $interactive={open}
                 $keyboardOpen={keyboardOpen}
                 role={'dialog'}
                 aria-modal={'true'}
-                aria-label={'Luminol AI'}
+                aria-label={'Luminol Assistant'}
                 onClick={(e) => e.stopPropagation()}
             >
                 <DockStageAnim $closing={!open} $optimize={isOptimize}>
@@ -1226,9 +1267,12 @@ const LuminolSiriAi: React.FC<LuminolSiriAiProps> = ({ open, onRequestClose }) =
                         <ChatPanel>
                             <ChatHeader>
                                 <ChatHeaderBrand>
-                                    <MiniSiriOrb $active={streaming} style={{ marginTop: 0 }}>
-                                        <LuminolIcon icon={Sparkles} size={14} reducedMotion={'always'} />
-                                    </MiniSiriOrb>
+                                    <MiniAssistantOrb
+                                        $active={streaming}
+                                        style={{ marginTop: 0, width: 20, height: 20 }}
+                                    >
+                                        <LuminolIcon icon={Sparkles} size={13} reducedMotion={'always'} />
+                                    </MiniAssistantOrb>
                                     <span>Luminol AI</span>
                                 </ChatHeaderBrand>
                                 <HeaderClearButton
@@ -1245,13 +1289,22 @@ const LuminolSiriAi: React.FC<LuminolSiriAiProps> = ({ open, onRequestClose }) =
                                 {turns.map((turn, idx) =>
                                     turn.role === 'user' ? (
                                         <UserBubbleRow key={turn.id}>
+                                            <SenderMeta $align={'right'}>
+                                                <span>You</span>
+                                                <SenderUserAvatar aria-hidden={'true'}>
+                                                    <Avatar.User size={16} />
+                                                </SenderUserAvatar>
+                                            </SenderMeta>
                                             <UserBubble>{turn.content}</UserBubble>
                                         </UserBubbleRow>
                                     ) : (
                                         <AssistantRow key={turn.id}>
-                                            <MiniSiriOrb $active={streaming && idx === turns.length - 1}>
-                                                <LuminolIcon icon={Sparkles} size={14} reducedMotion={'always'} />
-                                            </MiniSiriOrb>
+                                            <SenderMeta $align={'left'}>
+                                                <MiniAssistantOrb $active={streaming && idx === turns.length - 1}>
+                                                    <LuminolIcon icon={Sparkles} size={11.5} reducedMotion={'always'} />
+                                                </MiniAssistantOrb>
+                                                <span>Luminol Assistant</span>
+                                            </SenderMeta>
                                             <AssistantContent>
                                                 {turn.content ? (
                                                     renderAssistantMarkdown(turn.content)
@@ -1355,4 +1408,4 @@ const LuminolSiriAi: React.FC<LuminolSiriAiProps> = ({ open, onRequestClose }) =
     );
 };
 
-export default LuminolSiriAi;
+export default LuminolAssistant;

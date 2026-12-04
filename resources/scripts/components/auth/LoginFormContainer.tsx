@@ -424,7 +424,7 @@ export default forwardRef<HTMLFormElement, Props>(({ title, children, ...props }
                 </FormSurface>
             </AuthContent>
             <Footer style={{ color: '#949494' }}>
-                Luminol <span style={{ color: 'var(--luminol-text, #ffffff)', fontWeight: 500 }}>(Preview)</span>
+                Luminol <span style={{ color: 'var(--luminol-text, #ffffff)', fontWeight: 500 }}>(Alpha)</span>
             </Footer>
         </AuthContainer>
     );

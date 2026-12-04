@@ -93,6 +93,13 @@ Route::group(['prefix' => 'users'], function () {
     Route::post('/new', [Admin\UserController::class, 'store']);
 
     Route::patch('/view/{user:id}', [Admin\UserController::class, 'update']);
+    Route::post('/view/{user:id}/avatar', [Admin\UserController::class, 'updateAvatar'])->name('admin.users.avatar.update');
+    Route::delete('/view/{user:id}/avatar', [Admin\UserController::class, 'deleteAvatar'])->name('admin.users.avatar.delete');
+    Route::patch('/view/{user:id}/preferences', [Admin\UserController::class, 'updatePreferences'])->name('admin.users.preferences.update');
+    Route::delete('/view/{user:id}/two-factor', [Admin\UserController::class, 'disableTwoFactor'])->name('admin.users.two-factor.disable');
+    Route::delete('/view/{user:id}/passkeys/{passkeyId}', [Admin\UserController::class, 'deletePasskey'])->whereNumber('passkeyId')->name('admin.users.passkeys.delete');
+    Route::delete('/view/{user:id}/api-keys/{identifier}', [Admin\UserController::class, 'deleteApiKey'])->name('admin.users.api-keys.delete');
+    Route::delete('/view/{user:id}/ssh-keys/{sshKeyId}', [Admin\UserController::class, 'deleteSshKey'])->whereNumber('sshKeyId')->name('admin.users.ssh-keys.delete');
     Route::delete('/view/{user:id}', [Admin\UserController::class, 'delete'])->name('admin.users.delete');
 });
 

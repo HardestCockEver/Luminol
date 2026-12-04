@@ -28,6 +28,8 @@ interface ExtendedWindow extends Window {
         root_admin: boolean;
         use_totp: boolean;
         language: string;
+        avatar_url?: string | null;
+        preferences?: Record<string, unknown> | null;
         updated_at: string;
         created_at: string;
         /* eslint-enable camelcase */
@@ -46,6 +48,7 @@ const App = () => {
             language: PterodactylUser.language,
             rootAdmin: PterodactylUser.root_admin,
             useTotp: PterodactylUser.use_totp,
+            avatarUrl: PterodactylUser.avatar_url ?? null,
             createdAt: new Date(PterodactylUser.created_at),
             updatedAt: new Date(PterodactylUser.updated_at),
         });

@@ -8,6 +8,10 @@ use Pterodactyl\Exceptions\DisplayException;
 
 class UserDeletionService
 {
+    public function __construct(private UserAvatarService $avatarService)
+    {
+    }
+
     /**
      * Delete a user from the panel only if they have no servers attached to their account.
      *
@@ -22,6 +26,12 @@ class UserDeletionService
             throw new DisplayException(trans('admin/user.exceptions.user_has_servers'));
         }
 
-        return $user->delete();
+        $avatarPath = $user->avatar_path;
+        $deleted = $user->delete();
+        if ($deleted && $avatarPath) {
+            $this->avatarService->deleteFileOnly($avatarPath);
+        }
+
+        return $deleted;
     }
 }

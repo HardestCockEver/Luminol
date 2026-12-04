@@ -1,12 +1,12 @@
 # Luminol Panel
 
-**Luminol** is a custom, full-source fork of [Pterodactyl® Panel](https://github.com/pterodactyl/panel) (currently based on **v1.15.3**), featuring a native redesigned React 19 + TypeScript + Ant Design 6 frontend built directly into `resources/scripts/`.
+**Luminol** (`v0.1 Alpha`) is a standalone full-source server management panel featuring a native React 19 + TypeScript + Ant Design 6 frontend built directly into `resources/scripts/`.
 
 ## Key Highlights
 
 - **Native Luminol UI (Dark, Light & High-Contrast)** — Full CSS variable palette (`GlobalStylesheet.ts` + dynamic `tailwind.config.js`), customizable interface & editor fonts (`Inter`, `Geist`, `Roboto Mono`, `JetBrains Mono`), and persistent `Default` / `Simple` (icon-only) sidebars.
 - **Bento Server Command Center** — Redesigned `/server/:id` console layout with 60fps spline telemetry charts (`SmoothTelemetryChart.tsx`), inline resource gauges, and responsive command dock.
-- **Luminol Assistant** — Built-in streaming assistant overlay (`LuminolSiriAi.tsx` + `AiAssistantController.php`) with `Modern` and `Optimize` visual modes.
+- **Luminol Assistant** — Built-in streaming assistant overlay (`LuminolAssistant.tsx` + `AiAssistantController.php`) with `Modern` and `Optimize` visual modes.
 - **WebAuthn Passkeys & Automated System Backups** — Native passkey login/registration (`UserPasskey`, `PasskeyController`) and scheduled system snapshots (`RunSystemBackupsCommand`, `SystemBackupsSection`).
 - **Pterodactyl v1.15.3 Core** — Includes upstream security fixes and full Wings 1.x compatibility.
 

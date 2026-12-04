@@ -67,7 +67,7 @@ const PageContentBlock: React.FC<PageContentBlockProps> = ({
                             }}
                         >
                             Luminol{' '}
-                            <span style={{ color: 'var(--luminol-text, #ffffff)', fontWeight: 500 }}>(Preview)</span>
+                            <span style={{ color: 'var(--luminol-text, #ffffff)', fontWeight: 500 }}>(Alpha)</span>
                         </p>
                     </ContentContainer>
                 </div>

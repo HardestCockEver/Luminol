@@ -244,19 +244,23 @@ const CompactOnlineDot = styled.span`
     border: 2px solid var(--luminol-sidebar-bg, #171717);
 `;
 
+const DefaultUserRow = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+`;
+
+const DefaultUserText = styled.div`
+    min-width: 0;
+    flex: 1;
+`;
+
 const EyebrowRow = styled.div`
     display: flex;
     align-items: center;
     gap: 6px;
     padding: 1px 0 2px;
-`;
-
-const OnlineDot = styled.span`
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    flex: none;
-    background: #22c55e;
 `;
 
 const Eyebrow = styled.span`
@@ -525,14 +529,21 @@ const AppSidebar: React.FC<Props> = ({ open, isDesktop, onClose }) => {
                                 </CompactUserBadge>
                             </Tooltip>
                         ) : (
-                            <>
-                                <EyebrowRow>
-                                    <OnlineDot />
-                                    <Eyebrow>Account</Eyebrow>
-                                </EyebrowRow>
-                                <UserName title={user.username}>{user.username}</UserName>
-                                <UserEmail title={user.email}>{user.email}</UserEmail>
-                            </>
+                            <DefaultUserRow>
+                                <CompactUserBadge aria-hidden>
+                                    <CompactAvatarFrame>
+                                        <Avatar.User size={34} />
+                                    </CompactAvatarFrame>
+                                    <CompactOnlineDot />
+                                </CompactUserBadge>
+                                <DefaultUserText>
+                                    <EyebrowRow>
+                                        <Eyebrow>Account</Eyebrow>
+                                    </EyebrowRow>
+                                    <UserName title={user.username}>{user.username}</UserName>
+                                    <UserEmail title={user.email}>{user.email}</UserEmail>
+                                </DefaultUserText>
+                            </DefaultUserRow>
                         )}
                     </UserBlock>
 

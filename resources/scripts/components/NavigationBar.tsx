@@ -7,6 +7,7 @@ import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import styled from 'styled-components/macro';
 import http from '@/api/http';
+import Avatar from '@/components/Avatar';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import Spinner from '@/components/elements/Spinner';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
@@ -112,10 +113,20 @@ const NavigationButton = styled(Button)`
     }
 `;
 
+const HeaderAvatarRing = styled.span`
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1.5px var(--luminol-border);
+`;
+
 const icon = (value: React.ComponentProps<typeof LuminolIcon>['icon']) => <LuminolIcon icon={value} size={18} />;
 
 export default ({ sidebar }: Props) => {
     const name = useStoreState((state: ApplicationStore) => state.settings.data!.name);
+    const hasUser = useStoreState((state: ApplicationStore) => Boolean(state.user.data));
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     const onTriggerLogout = () => {
@@ -146,7 +157,15 @@ export default ({ sidebar }: Props) => {
                         <NavigationButton
                             type={'text'}
                             data-luminol-ripple='false'
-                            icon={icon(CircleUser)}
+                            icon={
+                                hasUser ? (
+                                    <HeaderAvatarRing>
+                                        <Avatar.User size={24} />
+                                    </HeaderAvatarRing>
+                                ) : (
+                                    icon(CircleUser)
+                                )
+                            }
                             aria-label={'Account'}
                         />
                     </AccountMenu>

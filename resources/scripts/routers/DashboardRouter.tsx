@@ -4,7 +4,7 @@ import type { Location } from 'history';
 import NavigationBar from '@/components/NavigationBar';
 import AppSidebar from '@/components/AppSidebar';
 import DashboardContainer from '@/components/dashboard/DashboardContainer';
-import LuminolSiriAi from '@/components/dashboard/LuminolSiriAi';
+import LuminolAssistant from '@/components/dashboard/LuminolAssistant';
 import { NotFound } from '@/components/elements/ScreenBlock';
 import TransitionRouter from '@/TransitionRouter';
 import AccountNavigation from '@/components/dashboard/AccountNavigation';
@@ -258,7 +258,7 @@ export default () => {
                     {isAccount && <AccountNavigation routes={routes.account} sidebarOpen={sidebarOpen} />}
                 </MainStageSurface>
             </StageBackdrop>
-            <LuminolSiriAi open={isDashboard && aiOpen} onRequestClose={() => setAiOpen(false)} />
+            <LuminolAssistant open={isDashboard && aiOpen} onRequestClose={() => setAiOpen(false)} />
         </AccountNavigationMotion>
     );
 };

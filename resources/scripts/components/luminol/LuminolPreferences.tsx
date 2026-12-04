@@ -1,7 +1,17 @@
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import '@fontsource-variable/geist/wght.css';
 import '@fontsource-variable/roboto-mono/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
+import { resetAccountPreferences, saveAccountPreferences } from '@/api/account/preferences';
 
 export type LuminolThemeSetting = 'system' | 'dark' | 'light';
 export type LuminolResolvedTheme = 'dark' | 'light';
@@ -86,58 +96,69 @@ const clampInt = (val: unknown, min: number, max: number, fallback: number): num
     return Math.min(max, Math.max(min, Math.round(num)));
 };
 
+const parsePreferencesObject = (parsed: Record<string, unknown>): LuminolPreferencesState => ({
+    theme:
+        parsed.theme === 'system' || parsed.theme === 'dark' || parsed.theme === 'light'
+            ? parsed.theme
+            : DEFAULT_PREFERENCES.theme,
+    sidebarStyle:
+        parsed.sidebarStyle === 'default' || parsed.sidebarStyle === 'simple'
+            ? parsed.sidebarStyle
+            : DEFAULT_PREFERENCES.sidebarStyle,
+    visualMode:
+        parsed.visualMode === 'modern' || parsed.visualMode === 'optimize'
+            ? parsed.visualMode
+            : DEFAULT_PREFERENCES.visualMode,
+    highContrast:
+        parsed.highContrast === 'off' || parsed.highContrast === 'system' || parsed.highContrast === 'on'
+            ? parsed.highContrast
+            : DEFAULT_PREFERENCES.highContrast,
+    keepErrorsUntilDismissed:
+        typeof parsed.keepErrorsUntilDismissed === 'boolean'
+            ? parsed.keepErrorsUntilDismissed
+            : DEFAULT_PREFERENCES.keepErrorsUntilDismissed,
+    chatWidth:
+        parsed.chatWidth === 'compact' ||
+        parsed.chatWidth === 'default' ||
+        parsed.chatWidth === 'wide' ||
+        parsed.chatWidth === 'full'
+            ? parsed.chatWidth
+            : DEFAULT_PREFERENCES.chatWidth,
+    uiFont:
+        parsed.uiFont === 'inter' || parsed.uiFont === 'geist' || parsed.uiFont === 'system'
+            ? parsed.uiFont
+            : DEFAULT_PREFERENCES.uiFont,
+    uiFontSize: clampInt(parsed.uiFontSize, 12, 16, DEFAULT_PREFERENCES.uiFontSize),
+    editorFont:
+        parsed.editorFont === 'system' || parsed.editorFont === 'roboto-mono' || parsed.editorFont === 'jetbrains-mono'
+            ? parsed.editorFont
+            : DEFAULT_PREFERENCES.editorFont,
+    editorFontSize: clampInt(parsed.editorFontSize, 11, 20, DEFAULT_PREFERENCES.editorFontSize),
+    editorLineWrap:
+        typeof parsed.editorLineWrap === 'boolean' ? parsed.editorLineWrap : DEFAULT_PREFERENCES.editorLineWrap,
+});
+
 export const readStoredPreferences = (): LuminolPreferencesState => {
     if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
 
     try {
+        const winUser = (window as unknown as { PterodactylUser?: { preferences?: unknown } }).PterodactylUser;
+        if (winUser && winUser.preferences && typeof winUser.preferences === 'object') {
+            const hydrated = parsePreferencesObject(winUser.preferences as Record<string, unknown>);
+            try {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify(hydrated));
+            } catch {
+                // Ignore storage quota errors.
+            }
+            return hydrated;
+        }
+
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return DEFAULT_PREFERENCES;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return DEFAULT_PREFERENCES;
 
-        return {
-            theme:
-                parsed.theme === 'system' || parsed.theme === 'dark' || parsed.theme === 'light'
-                    ? parsed.theme
-                    : DEFAULT_PREFERENCES.theme,
-            sidebarStyle:
-                parsed.sidebarStyle === 'default' || parsed.sidebarStyle === 'simple'
-                    ? parsed.sidebarStyle
-                    : DEFAULT_PREFERENCES.sidebarStyle,
-            visualMode:
-                parsed.visualMode === 'modern' || parsed.visualMode === 'optimize'
-                    ? parsed.visualMode
-                    : DEFAULT_PREFERENCES.visualMode,
-            highContrast:
-                parsed.highContrast === 'off' || parsed.highContrast === 'system' || parsed.highContrast === 'on'
-                    ? parsed.highContrast
-                    : DEFAULT_PREFERENCES.highContrast,
-            keepErrorsUntilDismissed:
-                typeof parsed.keepErrorsUntilDismissed === 'boolean'
-                    ? parsed.keepErrorsUntilDismissed
-                    : DEFAULT_PREFERENCES.keepErrorsUntilDismissed,
-            chatWidth:
-                parsed.chatWidth === 'compact' ||
-                parsed.chatWidth === 'default' ||
-                parsed.chatWidth === 'wide' ||
-                parsed.chatWidth === 'full'
-                    ? parsed.chatWidth
-                    : DEFAULT_PREFERENCES.chatWidth,
-            uiFont:
-                parsed.uiFont === 'inter' || parsed.uiFont === 'geist' || parsed.uiFont === 'system'
-                    ? parsed.uiFont
-                    : DEFAULT_PREFERENCES.uiFont,
-            uiFontSize: clampInt(parsed.uiFontSize, 12, 16, DEFAULT_PREFERENCES.uiFontSize),
-            editorFont:
-                parsed.editorFont === 'system' ||
-                parsed.editorFont === 'roboto-mono' ||
-                parsed.editorFont === 'jetbrains-mono'
-                    ? parsed.editorFont
-                    : DEFAULT_PREFERENCES.editorFont,
-            editorFontSize: clampInt(parsed.editorFontSize, 11, 20, DEFAULT_PREFERENCES.editorFontSize),
-            editorLineWrap:
-                typeof parsed.editorLineWrap === 'boolean' ? parsed.editorLineWrap : DEFAULT_PREFERENCES.editorLineWrap,
-        };
+        return parsePreferencesObject(parsed as Record<string, unknown>);
     } catch {
         return DEFAULT_PREFERENCES;
     }
@@ -255,6 +276,40 @@ export const LuminolPreferencesProvider: React.FC<{ children?: React.ReactNode }
         applyPreferencesToDocument(preferences, resolvedTheme, resolvedHighContrast);
     }, [preferences, resolvedTheme, resolvedHighContrast]);
 
+    const syncTimerRef = useRef<number | null>(null);
+
+    useEffect(
+        () => () => {
+            if (syncTimerRef.current !== null) {
+                window.clearTimeout(syncTimerRef.current);
+            }
+        },
+        []
+    );
+
+    const scheduleRemoteSync = useCallback((next: LuminolPreferencesState | null) => {
+        if (typeof window === 'undefined') return;
+        const isLoggedIn = Boolean((window as unknown as { PterodactylUser?: unknown }).PterodactylUser);
+        if (!isLoggedIn) return;
+
+        if (syncTimerRef.current !== null) {
+            window.clearTimeout(syncTimerRef.current);
+        }
+
+        syncTimerRef.current = window.setTimeout(() => {
+            syncTimerRef.current = null;
+            const winUser = (window as unknown as { PterodactylUser?: { preferences?: unknown } }).PterodactylUser;
+            if (winUser) {
+                winUser.preferences = next;
+            }
+            if (next === null) {
+                resetAccountPreferences().catch(() => undefined);
+            } else {
+                saveAccountPreferences(next).catch(() => undefined);
+            }
+        }, 300);
+    }, []);
+
     const persist = useCallback((next: LuminolPreferencesState) => {
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -269,10 +324,11 @@ export const LuminolPreferencesProvider: React.FC<{ children?: React.ReactNode }
                 if (prev[key] === value) return prev;
                 const next = { ...prev, [key]: value };
                 persist(next);
+                scheduleRemoteSync(next);
                 return next;
             });
         },
-        [persist]
+        [persist, scheduleRemoteSync]
     );
 
     const resetPreference = useCallback(
@@ -285,7 +341,8 @@ export const LuminolPreferencesProvider: React.FC<{ children?: React.ReactNode }
     const resetAllPreferences = useCallback(() => {
         setPreferences(DEFAULT_PREFERENCES);
         persist(DEFAULT_PREFERENCES);
-    }, [persist]);
+        scheduleRemoteSync(null);
+    }, [persist, scheduleRemoteSync]);
 
     const contextValue = useMemo<LuminolPreferencesContextValue>(
         () => ({
