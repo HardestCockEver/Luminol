@@ -13,8 +13,8 @@ import '@fontsource-variable/roboto-mono/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import { resetAccountPreferences, saveAccountPreferences } from '@/api/account/preferences';
 
-export type LuminolThemeSetting = 'system' | 'dark' | 'light';
-export type LuminolResolvedTheme = 'dark' | 'light';
+export type LuminolThemeSetting = 'system' | 'dark' | 'oled' | 'light';
+export type LuminolResolvedTheme = 'dark' | 'oled' | 'light';
 export type LuminolSidebarStyleSetting = 'default' | 'simple';
 export type LuminolVisualModeSetting = 'modern' | 'optimize';
 export type LuminolContrastSetting = 'off' | 'system' | 'on';
@@ -98,7 +98,7 @@ const clampInt = (val: unknown, min: number, max: number, fallback: number): num
 
 const parsePreferencesObject = (parsed: Record<string, unknown>): LuminolPreferencesState => ({
     theme:
-        parsed.theme === 'system' || parsed.theme === 'dark' || parsed.theme === 'light'
+        parsed.theme === 'system' || parsed.theme === 'dark' || parsed.theme === 'oled' || parsed.theme === 'light'
             ? parsed.theme
             : DEFAULT_PREFERENCES.theme,
     sidebarStyle:
@@ -191,7 +191,14 @@ const applyPreferencesToDocument = (
     root.setAttribute('data-luminol-sidebar', prefs.sidebarStyle);
     root.setAttribute('data-luminol-visual', prefs.visualMode);
     root.setAttribute('data-luminol-contrast', resolvedHighContrast ? 'high' : 'normal');
-    root.style.colorScheme = resolvedTheme;
+    root.style.colorScheme = resolvedTheme === 'light' ? 'light' : 'dark';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+        metaTheme.setAttribute(
+            'content',
+            resolvedTheme === 'oled' ? '#000000' : resolvedTheme === 'light' ? '#f5f5f7' : '#141414'
+        );
+    }
     root.style.setProperty('--luminol-ui-font', resolveUiFontStack(prefs.uiFont));
     root.style.setProperty('--luminol-ui-font-size', `${prefs.uiFontSize}px`);
     root.style.setProperty('--luminol-code-font', resolveEditorFontStack(prefs.editorFont));

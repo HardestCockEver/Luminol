@@ -202,7 +202,7 @@ class UserAvatarService
             : (int) $base['editorFontSize'];
 
         return [
-            'theme' => in_array($theme, ['system', 'dark', 'light'], true) ? $theme : 'dark',
+            'theme' => in_array($theme, ['system', 'dark', 'oled', 'light'], true) ? $theme : 'dark',
             'sidebarStyle' => in_array($sidebarStyle, ['default', 'simple'], true) ? $sidebarStyle : 'default',
             'visualMode' => in_array($visualMode, ['modern', 'optimize'], true) ? $visualMode : 'modern',
             'highContrast' => in_array($highContrast, ['off', 'system', 'on'], true) ? $highContrast : 'off',

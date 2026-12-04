@@ -246,22 +246,46 @@ const LuminolThemeInner: React.FC<LuminolProviderProps> = ({ children }) => {
 
     const dynamicTheme = useMemo<ThemeConfig>(() => {
         const isLight = resolvedTheme === 'light';
+        const isOled = resolvedTheme === 'oled';
         const uiFontStack = resolveUiFontStack(preferences.uiFont);
         const uiSize = preferences.uiFontSize;
 
         if (!isLight) {
+            const bgBase = isOled ? '#000000' : resolvedHighContrast ? '#0c0c0c' : colors.background;
+            const bgContainer = isOled
+                ? resolvedHighContrast
+                    ? '#070707'
+                    : '#090909'
+                : resolvedHighContrast
+                ? '#161616'
+                : colors.container;
+            const bgElevated = isOled
+                ? resolvedHighContrast
+                    ? '#0c0c0c'
+                    : '#0e0e0e'
+                : resolvedHighContrast
+                ? '#1c1c1c'
+                : colors.elevated;
+            const borderCol = isOled
+                ? resolvedHighContrast
+                    ? '#4d4d4d'
+                    : '#242424'
+                : resolvedHighContrast
+                ? '#5c5c5c'
+                : colors.border;
+
             return {
                 ...luminolTheme,
                 token: {
                     ...luminolTheme.token,
                     fontFamily: uiFontStack,
-                    colorBgBase: resolvedHighContrast ? '#0c0c0c' : colors.background,
-                    colorBgContainer: resolvedHighContrast ? '#161616' : colors.container,
-                    colorBgElevated: resolvedHighContrast ? '#1c1c1c' : colors.elevated,
-                    colorBorder: resolvedHighContrast ? '#5c5c5c' : colors.border,
-                    colorText: resolvedHighContrast ? '#ffffff' : colors.text,
-                    colorTextSecondary: resolvedHighContrast ? '#dcdcdc' : colors.textSecondary,
-                    colorTextTertiary: resolvedHighContrast ? '#c2c2c2' : colors.textMuted,
+                    colorBgBase: bgBase,
+                    colorBgContainer: bgContainer,
+                    colorBgElevated: bgElevated,
+                    colorBorder: borderCol,
+                    colorText: resolvedHighContrast ? '#ffffff' : isOled ? '#f5f5f5' : colors.text,
+                    colorTextSecondary: resolvedHighContrast ? '#dcdcdc' : isOled ? '#a8a8a8' : colors.textSecondary,
+                    colorTextTertiary: resolvedHighContrast ? '#c2c2c2' : isOled ? '#787878' : colors.textMuted,
                 },
                 components: {
                     ...luminolTheme.components,
@@ -270,6 +294,16 @@ const LuminolThemeInner: React.FC<LuminolProviderProps> = ({ children }) => {
                         contentFontSize: uiSize,
                         contentFontSizeLG: uiSize,
                         contentFontSizeSM: Math.max(12, uiSize - 1),
+                    },
+                    Card: {
+                        colorBgContainer: bgContainer,
+                        colorBorderSecondary: borderCol,
+                    },
+                    Modal: {
+                        contentBg: bgElevated,
+                        headerBg: 'transparent',
+                        footerBg: 'transparent',
+                        borderRadiusLG: 12,
                     },
                 },
             };

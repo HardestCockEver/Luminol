@@ -160,7 +160,7 @@ export default ({ sidebar }: Props) => {
                             icon={
                                 hasUser ? (
                                     <HeaderAvatarRing>
-                                        <Avatar.User size={24} />
+                                        <Avatar.User size={24} previewable={false} />
                                     </HeaderAvatarRing>
                                 ) : (
                                     icon(CircleUser)

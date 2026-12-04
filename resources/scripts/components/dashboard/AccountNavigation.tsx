@@ -83,6 +83,13 @@ const Island = styled.nav<{ $count: number }>`
     backdrop-filter: blur(12px);
     animation: ${islandFadeIn} 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
+    html[data-luminol-mode='oled'] & {
+        --island-active-bg: #1c1c1c;
+        background: rgba(6, 6, 6, 0.96);
+        border-color: var(--luminol-border);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8);
+    }
+
     html[data-luminol-mode='light'] & {
         --island-active-bg: #18181b;
         background: rgba(255, 255, 255, 0.94);
@@ -118,6 +125,10 @@ const SelectionFill = styled.span`
     border: 1px solid #424242;
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+
+    html[data-luminol-mode='oled'] & {
+        border-color: #303030;
+    }
 
     html[data-luminol-mode='light'] & {
         border-color: #18181b;

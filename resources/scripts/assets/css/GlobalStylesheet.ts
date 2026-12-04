@@ -48,7 +48,7 @@ export default createGlobalStyle`
         color-scheme: dark;
     }
 
-    html[data-luminol-contrast='high']:not([data-luminol-mode='light']) {
+    html[data-luminol-contrast='high']:not([data-luminol-mode='light']):not([data-luminol-mode='oled']) {
         --luminol-background: #0c0c0c;
         --luminol-background-rgb: 12, 12, 12;
         --luminol-surface: #161616;
@@ -67,6 +67,54 @@ export default createGlobalStyle`
         --luminol-gray-300: 212, 212, 212;
         --luminol-gray-400: 194, 194, 194;
         --luminol-gray-600: 92, 92, 92;
+    }
+
+    html[data-luminol-mode='oled'] {
+        --luminol-background: #000000;
+        --luminol-background-rgb: 0, 0, 0;
+        --luminol-surface: #090909;
+        --luminol-sidebar-bg: #000000;
+        --luminol-elevated: #0e0e0e;
+        --luminol-control: #050505;
+        --luminol-hover: #161616;
+        --luminol-border: #242424;
+        --luminol-border-subtle: #181818;
+        --luminol-text: #f5f5f5;
+        --luminol-text-secondary: #a8a8a8;
+        --luminol-text-muted: #787878;
+        --luminol-gray-50: 245, 245, 245;
+        --luminol-gray-100: 232, 232, 232;
+        --luminol-gray-200: 212, 212, 212;
+        --luminol-gray-300: 176, 176, 176;
+        --luminol-gray-400: 150, 150, 150;
+        --luminol-gray-500: 112, 112, 112;
+        --luminol-gray-600: 46, 46, 46;
+        --luminol-gray-700: 24, 24, 24;
+        --luminol-gray-800: 14, 14, 14;
+        --luminol-gray-900: 9, 9, 9;
+        --luminol-gray-950: 0, 0, 0;
+        color-scheme: dark;
+    }
+
+    html[data-luminol-mode='oled'][data-luminol-contrast='high'] {
+        --luminol-background: #000000;
+        --luminol-background-rgb: 0, 0, 0;
+        --luminol-surface: #070707;
+        --luminol-sidebar-bg: #000000;
+        --luminol-elevated: #0c0c0c;
+        --luminol-control: #040404;
+        --luminol-hover: #1f1f1f;
+        --luminol-border: #4d4d4d;
+        --luminol-border-subtle: #383838;
+        --luminol-text: #ffffff;
+        --luminol-text-secondary: #e2e2e2;
+        --luminol-text-muted: #c4c4c4;
+        --luminol-gray-50: 255, 255, 255;
+        --luminol-gray-100: 245, 245, 245;
+        --luminol-gray-200: 228, 228, 228;
+        --luminol-gray-300: 212, 212, 212;
+        --luminol-gray-400: 194, 194, 194;
+        --luminol-gray-600: 77, 77, 77;
     }
 
     html[data-luminol-mode='light'] {
@@ -256,17 +304,17 @@ export default createGlobalStyle`
     .ant-btn.luminol-text-button,
     .luminol-modal .ant-btn-default,
     .luminol-dialog .ant-btn-default {
-        border: 0 !important;
-        background: #1f1f1f !important;
-        color: #d4d4d4 !important;
+        border: 1px solid var(--luminol-border-subtle) !important;
+        background: var(--luminol-hover) !important;
+        color: var(--luminol-text-secondary) !important;
     }
 
     .ant-btn.luminol-text-button:hover:not(:disabled),
     .luminol-modal .ant-btn-default:hover:not(:disabled),
     .luminol-dialog .ant-btn-default:hover:not(:disabled) {
-        border: 0 !important;
-        background: #2a2a2a !important;
-        color: #ffffff !important;
+        border: 1px solid var(--luminol-border) !important;
+        background: var(--luminol-border-subtle) !important;
+        color: var(--luminol-text) !important;
     }
 
     .ant-card,
@@ -279,8 +327,8 @@ export default createGlobalStyle`
 
     .ant-modal .ant-modal-container {
         padding: 20px;
-        background: #121212 !important;
-        border: 1px solid #222222;
+        background: var(--luminol-elevated) !important;
+        border: 1px solid var(--luminol-border-subtle);
         border-radius: 12px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
         backdrop-filter: none;
@@ -467,8 +515,8 @@ export default createGlobalStyle`
         min-width: 10.5rem;
         padding: 4px;
         overflow: hidden;
-        background: #1c1c1c;
-        border: 1px solid #2e2e2e;
+        background: var(--luminol-elevated);
+        border: 1px solid var(--luminol-border);
         border-radius: 8px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
@@ -563,7 +611,7 @@ export default createGlobalStyle`
     .ant-modal .ant-modal-footer {
         margin-top: 16px;
         padding-top: 14px;
-        border-top: 1px solid #2a2a2a;
+        border-top: 1px solid var(--luminol-border-subtle);
         background: transparent;
     }
 
@@ -713,13 +761,13 @@ export default createGlobalStyle`
     }
 
     .ant-btn.luminol-power-button.ant-btn-default:not(:disabled) {
-        background: #262626;
+        background: var(--luminol-hover);
         color: var(--luminol-text);
     }
 
     .ant-btn.luminol-power-button.ant-btn-default:not(:disabled):hover {
-        background: #2e2e2e !important;
-        color: #fff !important;
+        background: var(--luminol-border-subtle) !important;
+        color: var(--luminol-text) !important;
     }
 
     .ant-btn.luminol-power-button:disabled {

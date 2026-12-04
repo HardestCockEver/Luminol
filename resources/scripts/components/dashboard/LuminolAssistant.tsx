@@ -389,6 +389,11 @@ const ChatPanel = styled.div`
     border-radius: 18px;
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
     overflow: hidden;
+
+    html[data-luminol-mode='oled'] & {
+        background: #000000;
+        border-color: #1c1c1c;
+    }
 `;
 
 const ChatHeader = styled.div`
@@ -398,6 +403,11 @@ const ChatHeader = styled.div`
     padding: 9px 12px 9px 14px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     background: #141418;
+
+    html[data-luminol-mode='oled'] & {
+        background: #070708;
+        border-bottom-color: #181818;
+    }
 `;
 
 const ChatHeaderBrand = styled.div`
@@ -538,6 +548,12 @@ const AssistantContent = styled.div`
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-left: 2.5px solid rgba(168, 85, 247, 0.65);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+
+    html[data-luminol-mode='oled'] & {
+        background: #09090b;
+        border-color: #1d1d22;
+        border-left: 2.5px solid rgba(168, 85, 247, 0.65);
+    }
     color: #e5e5ea;
     font-size: 13.5px;
     line-height: 1.58;
@@ -775,6 +791,10 @@ const PromptInner = styled.form`
     padding: 9px 10px 9px 13px;
     border-radius: 20.5px;
     background: #101010;
+
+    html[data-luminol-mode='oled'] & {
+        background: #000000;
+    }
 `;
 
 const OrbWrap = styled.div<{ $active: boolean }>`

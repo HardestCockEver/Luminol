@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title>{{ config('app.name', 'Pterodactyl') }}</title>
+        <title>{{ config('app.name', 'Luminol') }}</title>
 
         @section('meta')
             <meta charset="utf-8">
@@ -16,7 +16,7 @@
             <link rel="mask-icon" href="/favicons/safari-pinned-tab.svg" color="#3399ff">
             <link rel="shortcut icon" href="/favicons/favicon.ico">
             <meta name="msapplication-config" content="/favicons/browserconfig.xml">
-            <meta name="theme-color" content="#3399ff">
+            <meta name="theme-color" content="#141414">
         @show
 
         @section('user-data')
@@ -30,6 +30,28 @@
                     window.SiteConfiguration = {!! json_encode($siteConfiguration) !!};
                 </script>
             @endif
+            <script>
+                (function () {
+                    try {
+                        var uPrefs = window.PterodactylUser && window.PterodactylUser.preferences ? window.PterodactylUser.preferences : null;
+                        var raw = window.localStorage.getItem('luminol:preferences:v1');
+                        var lPrefs = raw ? JSON.parse(raw) : null;
+                        var t = (uPrefs && uPrefs.theme) || (lPrefs && lPrefs.theme) || 'dark';
+                        var m = t === 'oled'
+                            ? 'oled'
+                            : (t === 'light'
+                                ? 'light'
+                                : (t === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+                        var root = document.documentElement;
+                        root.setAttribute('data-luminol-mode', m);
+                        root.style.colorScheme = m === 'light' ? 'light' : 'dark';
+                        var bg = m === 'oled' ? '#000000' : (m === 'light' ? '#f5f5f7' : '#141414');
+                        root.style.backgroundColor = bg;
+                        var meta = document.querySelector('meta[name="theme-color"]');
+                        if (meta) meta.setAttribute('content', bg);
+                    } catch (e) {}
+                })();
+            </script>
         @show
 
         @yield('assets')

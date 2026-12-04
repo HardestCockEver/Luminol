@@ -24,13 +24,19 @@
                     var parsed = raw ? JSON.parse(raw) : null;
                     var prefTheme = (parsed && parsed.theme) ? parsed.theme : (serverPrefs.theme || 'dark');
                     var sidebarStyle = (parsed && parsed.sidebarStyle) ? parsed.sidebarStyle : (serverPrefs.sidebarStyle || 'default');
-                    var mode = prefTheme === 'light'
+                    var mode = prefTheme === 'oled'
+                        ? 'oled'
+                        : prefTheme === 'light'
                         ? 'light'
                         : (prefTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
                     var root = document.documentElement;
                     root.setAttribute('data-luminol-mode', mode);
                     root.setAttribute('data-luminol-sidebar', sidebarStyle === 'simple' ? 'simple' : 'default');
-                    root.style.colorScheme = mode;
+                    root.style.colorScheme = mode === 'light' ? 'light' : 'dark';
+                    var metaTheme = document.querySelector('meta[name="theme-color"]');
+                    if (metaTheme) {
+                        metaTheme.setAttribute('content', mode === 'oled' ? '#000000' : mode === 'light' ? '#f5f5f7' : '#141414');
+                    }
                 } catch (e) {
                     document.documentElement.setAttribute('data-luminol-mode', 'dark');
                 }
@@ -49,7 +55,7 @@
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.10') !!}
+            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.13') !!}
         @show
     </head>
     <body class="luminol-admin">
@@ -100,7 +106,7 @@
                             </span>
                         </button>
                         <div id="lmProfileMenu" class="lm-dropdown-panel" role="menu" aria-hidden="true">
-                            <div class="lm-dropdown-identity">
+                            <div class="lm-dropdown-identity" style="--item-idx:0;">
                                 <span class="lm-dropdown-avatar">
                                     <img src="{{ $authUser->display_avatar_url }}" alt="{{ $authUser->username }}">
                                 </span>
@@ -110,21 +116,34 @@
                                 </div>
                             </div>
                             <div class="lm-dropdown-sep"></div>
-                            <a href="{{ route('index') }}" class="lm-dropdown-item" role="menuitem">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                                <span>Client Panel</span>
-                            </a>
-                            <a href="/account" class="lm-dropdown-item" role="menuitem">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+                            <a href="/account" class="lm-dropdown-item" role="menuitem" style="--item-idx:1;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
                                 <span>Account Settings</span>
                             </a>
-                            <a href="/account/preferences" class="lm-dropdown-item" role="menuitem">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+                            <a href="/account/preferences" class="lm-dropdown-item" role="menuitem" style="--item-idx:2;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
                                 <span>Preferences</span>
                             </a>
+                            <a href="/account/api" class="lm-dropdown-item" role="menuitem" style="--item-idx:3;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+                                <span>API Credentials</span>
+                            </a>
+                            <a href="/account/ssh" class="lm-dropdown-item" role="menuitem" style="--item-idx:4;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                                <span>SSH Keys</span>
+                            </a>
+                            <a href="/account/activity" class="lm-dropdown-item" role="menuitem" style="--item-idx:5;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                                <span>Activity</span>
+                            </a>
+                            <a href="{{ route('index') }}" class="lm-dropdown-item" role="menuitem" style="--item-idx:6;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                                <span>Client Panel</span>
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                            </a>
                             <div class="lm-dropdown-sep"></div>
-                            <button type="button" class="lm-dropdown-item lm-dropdown-danger js-logout-trigger" role="menuitem">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                            <button type="button" class="lm-dropdown-item lm-dropdown-danger js-logout-trigger" role="menuitem" style="--item-idx:7;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
                                 <span>Log Out</span>
                             </button>
                         </div>
@@ -433,6 +452,9 @@
                             setProfileOpen(!profileMenu.classList.contains('is-open'));
                         });
                         document.addEventListener('click', function (e) {
+                            if (e.target && e.target.closest && e.target.closest('.lm-avatar-lightbox')) {
+                                return;
+                            }
                             if (!profileMenu.contains(e.target) && e.target !== profileBtn) {
                                 setProfileOpen(false);
                             }
@@ -455,9 +477,14 @@
                     if (themeBtn) {
                         themeBtn.addEventListener('click', function () {
                             var root = document.documentElement;
-                            var next = root.getAttribute('data-luminol-mode') === 'light' ? 'dark' : 'light';
+                            var cur = root.getAttribute('data-luminol-mode') || 'dark';
+                            var next = cur === 'dark' ? 'oled' : (cur === 'oled' ? 'light' : 'dark');
                             root.setAttribute('data-luminol-mode', next);
-                            root.style.colorScheme = next;
+                            root.style.colorScheme = next === 'light' ? 'light' : 'dark';
+                            var metaTheme = document.querySelector('meta[name="theme-color"]');
+                            if (metaTheme) {
+                                metaTheme.setAttribute('content', next === 'oled' ? '#000000' : next === 'light' ? '#f5f5f7' : '#141414');
+                            }
                             try {
                                 var raw = window.localStorage.getItem('luminol:preferences:v1');
                                 var prefs = raw ? JSON.parse(raw) : {};
@@ -622,7 +649,7 @@
                     $(function () {
                         $('[data-toggle="tooltip"]').tooltip();
 
-                        // Upgrade standard <select class="form-control"> to Luminol Custom Dropdown (1:1 with Client)
+                        // Upgrade standard <select class="form-control"> to LuminolSelect (Exact 1:1 with LuminolSelect.tsx)
                         setTimeout(function initLuminolSelects() {
                             var activeDropdown = null;
 
@@ -640,19 +667,39 @@
                                 }, 140);
                             }
 
-                            function positionMenu(trigger, menu) {
+                            function positionMenu(trigger, menu, listEl, searchable) {
                                 var rect = trigger.getBoundingClientRect();
-                                var menuHeight = Math.min(menu.scrollHeight || 220, 260);
-                                var spaceBelow = window.innerHeight - rect.bottom - 12;
-                                var upward = spaceBelow < menuHeight && rect.top > spaceBelow;
-                                var width = Math.max(rect.width, 140);
-                                var left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
-                                var top = upward ? Math.max(8, rect.top - menuHeight - 6) : rect.bottom + 6;
+                                var vw = document.documentElement.clientWidth || window.innerWidth;
+                                var vh = window.innerHeight;
+                                var margin = 8;
+                                var viewportMaxW = Math.max(160, vw - margin * 2);
+                                var minW = Math.min(Math.max(Math.round(rect.width), 190), viewportMaxW);
+                                var maxW = Math.min(Math.max(Math.round(rect.width), 360), viewportMaxW);
 
+                                menu.style.minWidth = minW + 'px';
+                                menu.style.maxWidth = maxW + 'px';
+
+                                var measuredW = Math.min(menu.offsetWidth || minW, maxW);
+                                var left = Math.round(Math.min(Math.max(rect.left, margin), Math.max(margin, vw - measuredW - margin)));
+                                var chromeH = searchable ? 48 : 10;
+                                var desiredH = Math.min(264, (listEl ? listEl.scrollHeight : 180)) + chromeH;
+
+                                var spaceBelow = vh - rect.bottom - margin - 6;
+                                var spaceAbove = rect.top - margin - 6;
+                                var upward = spaceBelow < Math.min(220, desiredH) && spaceAbove > spaceBelow;
+                                var availH = upward ? spaceAbove : spaceBelow;
+                                var listMaxH = Math.round(Math.max(96, Math.min(264, availH - chromeH)));
+
+                                if (listEl) listEl.style.maxHeight = listMaxH + 'px';
                                 menu.classList.toggle('is-upward', upward);
-                                menu.style.width = Math.round(width) + 'px';
-                                menu.style.left = Math.round(left) + 'px';
-                                menu.style.top = Math.round(top) + 'px';
+                                menu.style.left = left + 'px';
+                                if (upward) {
+                                    menu.style.top = 'auto';
+                                    menu.style.bottom = Math.round(Math.max(margin, vh - rect.top + 6)) + 'px';
+                                } else {
+                                    menu.style.bottom = 'auto';
+                                    menu.style.top = Math.round(Math.max(margin, rect.bottom + 6)) + 'px';
+                                }
                             }
 
                             document.querySelectorAll('select.form-control').forEach(function (select) {
@@ -681,19 +728,9 @@
                                 var labelSpan = document.createElement('span');
                                 labelSpan.className = 'lm-select-label';
 
-                                var chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                                chevron.setAttribute('viewBox', '0 0 24 24');
-                                chevron.setAttribute('width', '15');
-                                chevron.setAttribute('height', '15');
-                                chevron.setAttribute('fill', 'none');
-                                chevron.setAttribute('stroke', 'currentColor');
-                                chevron.setAttribute('stroke-width', '2');
-                                chevron.setAttribute('stroke-linecap', 'round');
-                                chevron.setAttribute('stroke-linejoin', 'round');
-                                chevron.setAttribute('class', 'lm-select-chevron');
-                                var chevronPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                                chevronPath.setAttribute('d', 'm6 9 6 6 6-6');
-                                chevron.appendChild(chevronPath);
+                                var chevronWrap = document.createElement('span');
+                                chevronWrap.className = 'lm-select-chevron';
+                                chevronWrap.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
 
                                 function syncLabel() {
                                     var opt = select.options[select.selectedIndex];
@@ -703,7 +740,7 @@
 
                                 syncLabel();
                                 trigger.appendChild(labelSpan);
-                                trigger.appendChild(chevron);
+                                trigger.appendChild(chevronWrap);
                                 wrapper.appendChild(trigger);
                                 select.parentNode.insertBefore(wrapper, select.nextSibling);
 
@@ -721,63 +758,139 @@
 
                                     closeActiveDropdown();
 
+                                    var searchable = select.options.length >= 7;
                                     var menu = document.createElement('div');
                                     menu.className = 'lm-select-menu';
-                                    menu.setAttribute('role', 'listbox');
 
-                                    Array.prototype.forEach.call(select.options, function (opt, idx) {
-                                        if (opt.disabled && opt.hidden) return;
-                                        var item = document.createElement('button');
-                                        item.type = 'button';
-                                        item.className = 'lm-select-option' + (idx === select.selectedIndex ? ' is-selected' : '');
-                                        item.setAttribute('role', 'option');
-                                        item.disabled = opt.disabled;
+                                    var listEl = document.createElement('div');
+                                    listEl.className = 'lm-select-list';
+                                    listEl.setAttribute('role', 'listbox');
+                                    menu.appendChild(listEl);
 
-                                        var txt = document.createElement('span');
-                                        txt.className = 'lm-select-option-text';
-                                        txt.textContent = opt.textContent;
+                                    var highlightedIdx = Math.max(0, select.selectedIndex);
+                                    var renderedButtons = [];
 
-                                        var check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                                        check.setAttribute('viewBox', '0 0 24 24');
-                                        check.setAttribute('width', '14');
-                                        check.setAttribute('height', '14');
-                                        check.setAttribute('fill', 'none');
-                                        check.setAttribute('stroke', 'currentColor');
-                                        check.setAttribute('stroke-width', '2.2');
-                                        check.setAttribute('stroke-linecap', 'round');
-                                        check.setAttribute('stroke-linejoin', 'round');
-                                        check.setAttribute('class', 'lm-select-check');
-                                        var checkPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                                        checkPath.setAttribute('d', 'M20 6 9 17l-5-5');
-                                        check.appendChild(checkPath);
+                                    function setHighlighted(i) {
+                                        highlightedIdx = i;
+                                        renderedButtons.forEach(function (entry, k) {
+                                            entry.btn.classList.toggle('is-highlighted', k === i);
+                                        });
+                                    }
 
-                                        item.appendChild(txt);
-                                        item.appendChild(check);
+                                    function renderOptions(queryStr) {
+                                        listEl.innerHTML = '';
+                                        renderedButtons = [];
+                                        var q = (queryStr || '').trim().toLowerCase();
 
-                                        item.addEventListener('click', function (ev) {
-                                            ev.preventDefault();
-                                            ev.stopPropagation();
-                                            if (select.selectedIndex !== idx) {
-                                                select.selectedIndex = idx;
-                                                syncLabel();
-                                                select.dispatchEvent(new Event('change', { bubbles: true }));
-                                                $(select).trigger('change');
-                                            }
-                                            closeActiveDropdown();
+                                        Array.prototype.forEach.call(select.options, function (opt, origIdx) {
+                                            if (opt.disabled && opt.hidden) return;
+                                            var labelTxt = opt.textContent || '';
+                                            if (q && labelTxt.toLowerCase().indexOf(q) === -1) return;
+
+                                            var curRenderIdx = renderedButtons.length;
+                                            var isSel = origIdx === select.selectedIndex;
+                                            var item = document.createElement('button');
+                                            item.type = 'button';
+                                            item.className = 'lm-select-option' + (isSel ? ' is-selected' : '');
+                                            item.setAttribute('role', 'option');
+                                            item.setAttribute('aria-selected', isSel ? 'true' : 'false');
+                                            item.disabled = opt.disabled;
+
+                                            var txt = document.createElement('span');
+                                            txt.className = 'lm-select-option-text';
+                                            txt.textContent = labelTxt;
+
+                                            var checkSlot = document.createElement('span');
+                                            checkSlot.className = 'lm-select-check';
+                                            checkSlot.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+                                            item.appendChild(txt);
+                                            item.appendChild(checkSlot);
+
+                                            item.addEventListener('mouseenter', function () {
+                                                if (!opt.disabled) setHighlighted(curRenderIdx);
+                                            });
+
+                                            item.addEventListener('click', function (ev) {
+                                                ev.preventDefault();
+                                                ev.stopPropagation();
+                                                if (opt.disabled) return;
+                                                if (select.selectedIndex !== origIdx) {
+                                                    select.selectedIndex = origIdx;
+                                                    syncLabel();
+                                                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                                                    $(select).trigger('change');
+                                                }
+                                                closeActiveDropdown();
+                                            });
+
+                                            renderedButtons.push({ btn: item, origIdx: origIdx, disabled: opt.disabled });
+                                            listEl.appendChild(item);
                                         });
 
-                                        menu.appendChild(item);
+                                        if (renderedButtons.length === 0) {
+                                            var empty = document.createElement('div');
+                                            empty.className = 'lm-select-empty';
+                                            empty.textContent = 'No results';
+                                            listEl.appendChild(empty);
+                                        } else {
+                                            var selRenderIdx = 0;
+                                            renderedButtons.forEach(function (entry, k) {
+                                                if (entry.origIdx === select.selectedIndex) selRenderIdx = k;
+                                            });
+                                            setHighlighted(q ? 0 : selRenderIdx);
+                                        }
+                                    }
+
+                                    renderOptions('');
+
+                                    var searchInput = null;
+                                    if (searchable) {
+                                        var sRow = document.createElement('div');
+                                        sRow.className = 'lm-select-search-row';
+                                        sRow.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+                                        searchInput = document.createElement('input');
+                                        searchInput.type = 'text';
+                                        searchInput.className = 'lm-select-search-input';
+                                        searchInput.placeholder = 'Search…';
+                                        searchInput.setAttribute('aria-label', 'Search options');
+                                        searchInput.addEventListener('input', function () {
+                                            renderOptions(searchInput.value);
+                                            positionMenu(trigger, menu, listEl, searchable);
+                                        });
+                                        sRow.appendChild(searchInput);
+                                        menu.appendChild(sRow);
+                                    }
+
+                                    menu.addEventListener('keydown', function (ke) {
+                                        if (ke.key === 'ArrowDown' && renderedButtons.length) {
+                                            ke.preventDefault();
+                                            var next = (highlightedIdx + 1) % renderedButtons.length;
+                                            setHighlighted(next);
+                                            renderedButtons[next].btn.scrollIntoView({ block: 'nearest' });
+                                        } else if (ke.key === 'ArrowUp' && renderedButtons.length) {
+                                            ke.preventDefault();
+                                            var prev = (highlightedIdx - 1 + renderedButtons.length) % renderedButtons.length;
+                                            setHighlighted(prev);
+                                            renderedButtons[prev].btn.scrollIntoView({ block: 'nearest' });
+                                        } else if (ke.key === 'Enter' && renderedButtons[highlightedIdx]) {
+                                            ke.preventDefault();
+                                            renderedButtons[highlightedIdx].btn.click();
+                                        }
                                     });
 
                                     document.body.appendChild(menu);
-                                    positionMenu(trigger, menu);
+                                    positionMenu(trigger, menu, listEl, searchable);
                                     trigger.classList.add('is-open');
                                     trigger.setAttribute('aria-expanded', 'true');
-                                    activeDropdown = { trigger: trigger, menu: menu };
+                                    activeDropdown = { trigger: trigger, menu: menu, listEl: listEl, searchable: searchable };
 
-                                    var selectedEl = menu.querySelector('.is-selected');
+                                    var selectedEl = listEl.querySelector('.is-selected');
                                     if (selectedEl && selectedEl.scrollIntoView) {
                                         selectedEl.scrollIntoView({ block: 'nearest' });
+                                    }
+                                    if (searchInput) {
+                                        searchInput.focus({ preventScroll: true });
                                     }
                                 });
                             });
@@ -796,15 +909,381 @@
                             });
 
                             window.addEventListener('resize', function () {
-                                if (activeDropdown) positionMenu(activeDropdown.trigger, activeDropdown.menu);
+                                if (activeDropdown) positionMenu(activeDropdown.trigger, activeDropdown.menu, activeDropdown.listEl, activeDropdown.searchable);
                             });
 
                             window.addEventListener('scroll', function (e) {
                                 if (!activeDropdown) return;
                                 if (activeDropdown.menu.contains(e.target)) return;
-                                positionMenu(activeDropdown.trigger, activeDropdown.menu);
+                                positionMenu(activeDropdown.trigger, activeDropdown.menu, activeDropdown.listEl, activeDropdown.searchable);
                             }, true);
                         }, 0);
+
+                        // Smooth Sliding Pill Gliders (Segmented Buttons, Nav Tabs & Sidebar — 1:1 AccountNavigation.tsx)
+                        (function initLuminolGliders() {
+                            var GLIDE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+                            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                            // 1. Segmented button groups ([data-toggle="buttons"])
+                            document.querySelectorAll('.btn-group[data-toggle="buttons"]').forEach(function (group) {
+                                if (group.querySelector('.lm-segmented-glider')) return;
+                                var glider = document.createElement('span');
+                                glider.className = 'lm-segmented-glider';
+                                glider.setAttribute('aria-hidden', 'true');
+                                group.insertBefore(glider, group.firstChild);
+                                group.classList.add('has-lm-glider');
+
+                                function syncSegmented(animate) {
+                                    var active = group.querySelector('.btn.active');
+                                    if (!active || active.offsetWidth === 0) {
+                                        glider.style.opacity = '0';
+                                        return;
+                                    }
+                                    glider.style.transition = (animate && !reduceMotion)
+                                        ? 'transform 360ms ' + GLIDE_EASE + ', width 360ms ' + GLIDE_EASE + ', height 220ms ease, opacity 150ms ease'
+                                        : 'none';
+                                    glider.style.opacity = '1';
+                                    glider.style.width = active.offsetWidth + 'px';
+                                    glider.style.height = active.offsetHeight + 'px';
+                                    glider.style.transform = 'translate3d(' + active.offsetLeft + 'px, ' + active.offsetTop + 'px, 0)';
+                                }
+
+                                syncSegmented(false);
+
+                                group.addEventListener('click', function (e) {
+                                    var targetBtn = e.target.closest ? e.target.closest('.btn') : null;
+                                    if (!targetBtn || !group.contains(targetBtn)) return;
+                                    requestAnimationFrame(function () {
+                                        syncSegmented(true);
+                                    });
+                                });
+
+                                if (window.ResizeObserver) {
+                                    new ResizeObserver(function () { syncSegmented(false); }).observe(group);
+                                } else {
+                                    window.addEventListener('resize', function () { syncSegmented(false); });
+                                }
+                            });
+
+                            // 2. Horizontal Navigation Tabs (.nav-tabs-custom > .nav-tabs) with cross-page continuity
+                            document.querySelectorAll('.nav-tabs-custom > .nav-tabs').forEach(function (tabList, listIdx) {
+                                if (tabList.querySelector('.lm-tab-glider')) return;
+                                var links = Array.prototype.slice.call(tabList.querySelectorAll('li > a'));
+                                var sig = 'lm:tab-glide:' + listIdx + ':' + links.map(function (a) {
+                                    return (a.textContent || '').trim();
+                                }).join('|');
+
+                                var glider = document.createElement('span');
+                                glider.className = 'lm-tab-glider';
+                                glider.setAttribute('aria-hidden', 'true');
+                                tabList.insertBefore(glider, tabList.firstChild);
+                                tabList.classList.add('has-lm-glider');
+
+                                function moveTabGlider(li, animate) {
+                                    var anchor = li ? li.querySelector('a') : null;
+                                    if (!li || !anchor || li.offsetWidth === 0) {
+                                        glider.style.opacity = '0';
+                                        return;
+                                    }
+                                    glider.classList.toggle('is-danger', li.classList.contains('tab-danger'));
+                                    glider.style.transition = (animate && !reduceMotion)
+                                        ? 'transform 380ms ' + GLIDE_EASE + ', width 380ms ' + GLIDE_EASE + ', background-color 200ms ease, border-color 200ms ease, opacity 150ms ease'
+                                        : 'none';
+                                    glider.style.opacity = '1';
+                                    glider.style.width = li.offsetWidth + 'px';
+                                    glider.style.height = li.offsetHeight + 'px';
+                                    glider.style.transform = 'translate3d(' + li.offsetLeft + 'px, ' + li.offsetTop + 'px, 0)';
+                                }
+
+                                var currentActive = tabList.querySelector('li.active');
+                                var animatedFromPrev = false;
+                                try {
+                                    var rawPrev = window.sessionStorage.getItem(sig);
+                                    if (rawPrev && currentActive && !reduceMotion) {
+                                        var prev = JSON.parse(rawPrev);
+                                        window.sessionStorage.removeItem(sig);
+                                        if (prev && (Date.now() - prev.ts) < 2000 && Math.abs(prev.left - currentActive.offsetLeft) > 2) {
+                                            glider.style.transition = 'none';
+                                            glider.style.opacity = '1';
+                                            glider.style.width = prev.width + 'px';
+                                            glider.style.height = prev.height + 'px';
+                                            glider.style.transform = 'translate3d(' + prev.left + 'px, ' + prev.top + 'px, 0)';
+                                            void glider.offsetWidth;
+                                            moveTabGlider(currentActive, true);
+                                            animatedFromPrev = true;
+                                        }
+                                    }
+                                } catch (err) {}
+
+                                if (!animatedFromPrev) {
+                                    moveTabGlider(currentActive, false);
+                                }
+
+                                tabList.addEventListener('click', function (e) {
+                                    var a = e.target.closest ? e.target.closest('li > a') : null;
+                                    if (!a) return;
+                                    var targetLi = a.parentNode;
+                                    if (!targetLi || a.target === '_blank') return;
+
+                                    var prevActive = tabList.querySelector('li.active');
+                                    if (prevActive && prevActive !== targetLi) {
+                                        try {
+                                            window.sessionStorage.setItem(sig, JSON.stringify({
+                                                left: prevActive.offsetLeft,
+                                                top: prevActive.offsetTop,
+                                                width: prevActive.offsetWidth,
+                                                height: prevActive.offsetHeight,
+                                                ts: Date.now()
+                                            }));
+                                        } catch (err) {}
+                                        prevActive.classList.remove('active');
+                                        targetLi.classList.add('active');
+                                        moveTabGlider(targetLi, true);
+                                    }
+                                });
+
+                                $(tabList).on('shown.bs.tab', 'a[data-toggle="tab"]', function (e) {
+                                    var li = e.target && e.target.parentNode;
+                                    if (li) moveTabGlider(li, true);
+                                });
+
+                                if (window.ResizeObserver) {
+                                    new ResizeObserver(function () {
+                                        moveTabGlider(tabList.querySelector('li.active'), false);
+                                    }).observe(tabList);
+                                }
+                            });
+
+                            // 3. Sidebar Navigation (.lm-sidebar-nav) vertical sliding pill with cross-page continuity
+                            var sidebarNav = document.querySelector('.lm-sidebar-nav');
+                            if (sidebarNav && !sidebarNav.querySelector('.lm-sidebar-glider')) {
+                                var sbGlider = document.createElement('span');
+                                sbGlider.className = 'lm-sidebar-glider';
+                                sbGlider.setAttribute('aria-hidden', 'true');
+                                sidebarNav.insertBefore(sbGlider, sidebarNav.firstChild);
+                                sidebarNav.classList.add('has-lm-glider');
+
+                                function getNavRelOffset(item) {
+                                    var navRect = sidebarNav.getBoundingClientRect();
+                                    var itemRect = item.getBoundingClientRect();
+                                    return {
+                                        left: Math.round(itemRect.left - navRect.left),
+                                        top: Math.round(itemRect.top - navRect.top),
+                                        width: Math.round(itemRect.width),
+                                        height: Math.round(itemRect.height)
+                                    };
+                                }
+
+                                function moveSidebarGlider(item, animate) {
+                                    if (!item || item.offsetWidth === 0) {
+                                        sbGlider.style.opacity = '0';
+                                        return;
+                                    }
+                                    var pos = getNavRelOffset(item);
+                                    sbGlider.style.transition = (animate && !reduceMotion)
+                                        ? 'transform 340ms ' + GLIDE_EASE + ', width 240ms ' + GLIDE_EASE + ', height 240ms ' + GLIDE_EASE + ', opacity 150ms ease'
+                                        : 'none';
+                                    sbGlider.style.opacity = '1';
+                                    sbGlider.style.width = pos.width + 'px';
+                                    sbGlider.style.height = pos.height + 'px';
+                                    sbGlider.style.transform = 'translate3d(' + pos.left + 'px, ' + pos.top + 'px, 0)';
+                                }
+
+                                var activeNavItem = sidebarNav.querySelector('.lm-nav-item.active');
+                                var sbAnimated = false;
+                                try {
+                                    var rawSb = window.sessionStorage.getItem('lm:sidebar-glide');
+                                    if (rawSb && activeNavItem && activeNavItem.offsetWidth > 0 && !reduceMotion) {
+                                        var prevSb = JSON.parse(rawSb);
+                                        window.sessionStorage.removeItem('lm:sidebar-glide');
+                                        var curPos = getNavRelOffset(activeNavItem);
+                                        if (prevSb && (Date.now() - prevSb.ts) < 2000 && Math.abs(prevSb.top - curPos.top) > 2) {
+                                            sbGlider.style.transition = 'none';
+                                            sbGlider.style.opacity = '1';
+                                            sbGlider.style.width = curPos.width + 'px';
+                                            sbGlider.style.height = prevSb.height + 'px';
+                                            sbGlider.style.transform = 'translate3d(' + curPos.left + 'px, ' + prevSb.top + 'px, 0)';
+                                            void sbGlider.offsetWidth;
+                                            moveSidebarGlider(activeNavItem, true);
+                                            sbAnimated = true;
+                                        }
+                                    }
+                                } catch (err) {}
+
+                                if (!sbAnimated) {
+                                    moveSidebarGlider(activeNavItem, false);
+                                }
+
+                                sidebarNav.addEventListener('click', function (e) {
+                                    var item = e.target.closest ? e.target.closest('a.lm-nav-item') : null;
+                                    if (!item) return;
+                                    var prevItem = sidebarNav.querySelector('.lm-nav-item.active');
+                                    if (prevItem && prevItem.offsetWidth > 0) {
+                                        var p = getNavRelOffset(prevItem);
+                                        try {
+                                            window.sessionStorage.setItem('lm:sidebar-glide', JSON.stringify({
+                                                top: p.top,
+                                                height: p.height,
+                                                ts: Date.now()
+                                            }));
+                                        } catch (err) {}
+                                    }
+                                    moveSidebarGlider(item, true);
+                                }, true);
+
+                                if (window.ResizeObserver) {
+                                    new ResizeObserver(function () {
+                                        moveSidebarGlider(sidebarNav.querySelector('.lm-nav-item.active'), false);
+                                    }).observe(sidebarNav);
+                                }
+                            }
+                        })();
+
+                        // Shared-Element FLIP Avatar Zoom Lightbox (Dropdown, Sidebar, Tables & User Hero)
+                        (function initAvatarLightbox() {
+                            var activeBox = null;
+
+                            function computeDelta(sourceEl, targetSize) {
+                                if (!sourceEl) return { dx: 0, dy: 0, scale: 0.84, valid: false };
+                                var rect = sourceEl.getBoundingClientRect();
+                                if (rect.width <= 0 || rect.height <= 0) return { dx: 0, dy: 0, scale: 0.84, valid: false };
+                                var cx = window.innerWidth / 2;
+                                var cy = window.innerHeight / 2;
+                                return {
+                                    dx: (rect.left + rect.width / 2) - cx,
+                                    dy: (rect.top + rect.height / 2) - cy,
+                                    scale: Math.max(0.08, rect.width / targetSize),
+                                    valid: true
+                                };
+                            }
+
+                            function closeAvatarZoom() {
+                                if (!activeBox) return;
+                                var closing = activeBox;
+                                activeBox = null;
+
+                                var sizeNow = Math.min(264, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.68));
+                                var delta = computeDelta(closing.sourceEl, sizeNow);
+                                closing.overlay.classList.remove('is-visible');
+                                closing.stage.style.transition = 'transform 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease';
+                                closing.stage.style.opacity = delta.valid ? '0.35' : '0';
+                                closing.stage.style.transform = delta.valid
+                                    ? 'translate3d(' + delta.dx + 'px, ' + delta.dy + 'px, 0) scale(' + delta.scale + ')'
+                                    : 'translate3d(0, 8px, 0) scale(0.86)';
+
+                                setTimeout(function () {
+                                    if (closing.overlay.parentNode) {
+                                        closing.overlay.parentNode.removeChild(closing.overlay);
+                                    }
+                                }, 245);
+                            }
+
+                            function openAvatarZoom(sourceEl, src, captionText) {
+                                if (!src) return;
+                                closeAvatarZoom();
+
+                                var sizeNow = Math.min(264, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.68));
+                                var delta = computeDelta(sourceEl, sizeNow);
+
+                                var overlay = document.createElement('div');
+                                overlay.className = 'lm-avatar-lightbox';
+
+                                var closeBtn = document.createElement('button');
+                                closeBtn.type = 'button';
+                                closeBtn.className = 'lm-avatar-lightbox-close';
+                                closeBtn.setAttribute('aria-label', 'Close avatar preview');
+                                closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+                                var stage = document.createElement('div');
+                                stage.className = 'lm-avatar-lightbox-stage';
+                                stage.style.width = sizeNow + 'px';
+                                stage.style.height = sizeNow + 'px';
+                                stage.style.opacity = '0.85';
+                                stage.style.transition = 'none';
+                                stage.style.transform = 'translate3d(' + delta.dx + 'px, ' + delta.dy + 'px, 0) scale(' + delta.scale + ')';
+
+                                var img = document.createElement('img');
+                                img.src = src;
+                                img.alt = captionText || 'Avatar';
+                                stage.appendChild(img);
+
+                                overlay.appendChild(closeBtn);
+                                overlay.appendChild(stage);
+
+                                if (captionText) {
+                                    var cap = document.createElement('div');
+                                    cap.className = 'lm-avatar-lightbox-caption';
+                                    cap.textContent = captionText;
+                                    overlay.appendChild(cap);
+                                }
+
+                                stage.addEventListener('click', function (ev) {
+                                    ev.stopPropagation();
+                                });
+                                closeBtn.addEventListener('click', function (ev) {
+                                    ev.stopPropagation();
+                                    closeAvatarZoom();
+                                });
+                                overlay.addEventListener('click', function (ev) {
+                                    ev.stopPropagation();
+                                    closeAvatarZoom();
+                                });
+
+                                document.body.appendChild(overlay);
+                                activeBox = { overlay: overlay, stage: stage, sourceEl: sourceEl };
+
+                                requestAnimationFrame(function () {
+                                    requestAnimationFrame(function () {
+                                        overlay.classList.add('is-visible');
+                                        stage.style.transition = 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease';
+                                        stage.style.opacity = '1';
+                                        stage.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                                    });
+                                });
+                            }
+
+                            window.lmOpenAvatarZoom = openAvatarZoom;
+
+                            document.addEventListener('click', function (e) {
+                                if (!e.target || !e.target.closest) return;
+
+                                var explicitBtn = e.target.closest('[data-avatar-zoom-target]');
+                                if (explicitBtn) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    var targetSel = explicitBtn.getAttribute('data-avatar-zoom-target');
+                                    var targetEl = targetSel ? document.querySelector(targetSel) : null;
+                                    var targetImg = targetEl ? (targetEl.tagName === 'IMG' ? targetEl : targetEl.querySelector('img')) : null;
+                                    if (targetImg) {
+                                        openAvatarZoom(targetEl, targetImg.src, targetImg.alt || '');
+                                    }
+                                    return;
+                                }
+
+                                // Do NOT intercept the topbar 24px menu trigger button itself or Select2 pickers
+                                if (e.target.closest('#lmProfileTrigger') || e.target.closest('.select2-container') || e.target.closest('.select2-dropdown')) {
+                                    return;
+                                }
+
+                                var avatarFrame = e.target.closest('.lm-dropdown-avatar, .lm-sidebar-avatar-frame, .lm-identity-avatar, .lm-avatar-row-img');
+                                if (!avatarFrame) return;
+
+                                var imgEl = avatarFrame.tagName === 'IMG' ? avatarFrame : avatarFrame.querySelector('img');
+                                if (!imgEl || !imgEl.src) return;
+
+                                e.preventDefault();
+                                e.stopPropagation();
+                                openAvatarZoom(avatarFrame, imgEl.src, imgEl.alt || '');
+                            }, true);
+
+                            window.addEventListener('keydown', function (e) {
+                                if (e.key === 'Escape' && activeBox) {
+                                    e.preventDefault();
+                                    e.stopImmediatePropagation();
+                                    closeAvatarZoom();
+                                }
+                            }, true);
+                        })();
                     });
                 })();
             </script>

@@ -39,7 +39,7 @@ module.exports = {
                 header: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
             },
             colors: {
-                black: luminol.background,
+                black: withLuminolVar('--luminol-gray-950'),
                 // "primary" and "neutral" are deprecated, prefer the use of "blue" and "gray"
                 // in new code.
                 primary: luminol.accent,

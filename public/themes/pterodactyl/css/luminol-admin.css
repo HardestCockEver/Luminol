@@ -39,6 +39,27 @@
     color-scheme: dark;
 }
 
+html[data-luminol-mode='oled'] {
+    --luminol-background: #000000;
+    --luminol-background-rgb: 0, 0, 0;
+    --luminol-sidebar-bg: #000000;
+    --luminol-surface: #090909;
+    --luminol-elevated: #0e0e0e;
+    --luminol-control: #050505;
+    --luminol-hover: #161616;
+    --luminol-border: #242424;
+    --luminol-border-subtle: #181818;
+
+    --luminol-text: #f5f5f5;
+    --luminol-text-secondary: #a8a8a8;
+    --luminol-text-muted: #787878;
+
+    --luminol-active-pill: #1b1b1b;
+    --luminol-active-pill-border: #303030;
+
+    color-scheme: dark;
+}
+
 html[data-luminol-mode='light'] {
     --luminol-background: #f5f5f7;
     --luminol-background-rgb: 245, 245, 247;
@@ -445,7 +466,7 @@ html[data-luminol-mode='light'] .lm-dropdown-panel {
 .lm-dropdown-sep {
     height: 1px;
     margin: 4px 6px;
-    background: var(--luminol-border-subtle);
+    background: var(--luminol-border);
 }
 
 .lm-dropdown-item {
@@ -466,7 +487,34 @@ html[data-luminol-mode='light'] .lm-dropdown-panel {
     border: 0;
     border-radius: 8px;
     cursor: pointer;
+    outline: none !important;
+    box-shadow: none !important;
     transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lm-dropdown-panel.is-open .lm-dropdown-identity,
+.lm-dropdown-panel.is-open .lm-dropdown-item {
+    animation: lmAccountItemIn 210ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation-delay: calc(var(--item-idx, 0) * 22ms + 20ms);
+}
+
+@keyframes lmAccountItemIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, -5px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.lm-dropdown-item span {
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .lm-dropdown-item svg {
@@ -484,7 +532,7 @@ html[data-luminol-mode='light'] .lm-dropdown-panel {
 
 .lm-dropdown-item:hover svg,
 .lm-dropdown-item:focus-visible svg {
-    color: var(--luminol-text);
+    color: var(--luminol-primary);
 }
 
 .lm-dropdown-item.lm-dropdown-danger:hover,
@@ -729,9 +777,46 @@ html[data-luminol-mode='light'] .lm-dropdown-panel {
 }
 
 .lm-sidebar-nav {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     flex: 1;
+}
+
+.lm-sidebar-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: 6px;
+    background: var(--luminol-hover);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, width, height;
+}
+
+.lm-sidebar-glider::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--luminol-primary);
+}
+
+@media (min-width: 1024px) {
+    html[data-luminol-sidebar='simple'] .lm-sidebar-glider {
+        border-radius: 8px;
+    }
+
+    html[data-luminol-sidebar='simple'] .lm-sidebar-glider::before {
+        left: -4px;
+        top: 8px;
+        bottom: 8px;
+    }
 }
 
 .lm-nav-group {
@@ -756,6 +841,7 @@ html[data-luminol-mode='light'] .lm-dropdown-panel {
 
 .lm-nav-item {
     position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -776,7 +862,23 @@ html[data-luminol-mode='light'] .lm-dropdown-panel {
     text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color 150ms ease, color 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lm-nav-item:active {
+    transform: scale(0.98);
+}
+
+.lm-sidebar-nav.has-lm-glider .lm-nav-item.active {
+    background: transparent;
+}
+
+.lm-sidebar-nav.has-lm-glider .lm-nav-item.active:hover {
+    background: transparent;
+}
+
+.lm-sidebar-nav.has-lm-glider .lm-nav-item.active::before {
+    display: none;
 }
 
 .lm-nav-item svg {
@@ -1701,13 +1803,20 @@ select.form-control {
 }
 
 .form-control:hover:not(:disabled):not([readonly]) {
-    border-color: rgba(var(--luminol-primary-rgb), 0.65) !important;
+    border-color: var(--luminol-border) !important;
+}
+
+.form-control:focus,
+input:focus,
+textarea:focus,
+select:focus,
+.select2-selection:focus {
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .form-control:focus {
-    border-color: var(--luminol-primary) !important;
-    box-shadow: 0 0 0 3px rgba(var(--luminol-primary-rgb), 0.16) !important;
-    outline: none;
+    border-color: rgba(var(--luminol-primary-rgb), 0.75) !important;
 }
 
 .form-control[disabled],
@@ -1862,7 +1971,7 @@ input.form-autocomplete-stop[readonly] {
 }
 
 /* ==========================================================================
-   LUMINOL CUSTOM SELECT DROPDOWN (1:1 with Client Antd/Luminol Select)
+   LUMINOL CUSTOM SELECT DROPDOWN (Exact 1:1 with Client LuminolSelect.tsx)
    ========================================================================== */
 .lm-select {
     position: relative;
@@ -1876,80 +1985,87 @@ input.form-autocomplete-stop[readonly] {
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    height: 36px;
-    padding: 0 11px;
+    min-height: 36px;
+    padding: 0 10px 0 9px;
     font-family: inherit;
     font-size: 13px;
     font-weight: 400;
-    line-height: 20px;
+    line-height: 18px;
     text-align: left;
     color: var(--luminol-text);
     background: var(--luminol-control);
-    border: 1px solid var(--luminol-border);
+    border: 1px solid var(--luminol-border-subtle);
     border-radius: 8px;
     cursor: pointer;
     outline: none !important;
+    box-shadow: none !important;
     -webkit-tap-highlight-color: transparent;
-    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
 }
 
 .lm-select-trigger:hover:not(:disabled) {
-    border-color: rgba(var(--luminol-primary-rgb), 0.65);
+    border-color: var(--luminol-border);
 }
 
-.lm-select-trigger.is-open,
+.lm-select-trigger.is-open {
+    border-color: rgba(var(--luminol-primary-rgb), 0.7) !important;
+}
+
 .lm-select-trigger:focus-visible {
-    border-color: var(--luminol-primary);
-    box-shadow: 0 0 0 3px rgba(var(--luminol-primary-rgb), 0.16);
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: rgba(var(--luminol-primary-rgb), 0.7);
 }
 
 .lm-select-trigger:disabled {
-    background: var(--luminol-hover);
-    color: var(--luminol-text-secondary);
+    opacity: 0.55;
     cursor: not-allowed;
-    opacity: 0.72;
 }
 
 .lm-select-label {
     flex: 1 1 0%;
     min-width: 0;
+    text-align: left;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .lm-select-chevron {
+    display: inline-flex;
     flex: none;
     color: var(--luminol-text-muted);
-    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms ease;
+    transform: scale(1);
+    transition: color 150ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lm-select-trigger.is-open .lm-select-chevron {
     color: var(--luminol-text);
-    transform: rotate(180deg);
+    transform: scale(1.06);
 }
 
 .lm-select-menu {
     position: fixed;
     z-index: 2050;
+    box-sizing: border-box;
     padding: 4px;
-    max-height: 260px;
-    overflow-y: auto;
-    overflow-x: hidden;
     background: var(--luminol-elevated);
-    border: 1px solid var(--luminol-border);
-    border-radius: 10px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--luminol-border-subtle);
+    border-radius: 8px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
     transform-origin: top center;
+    will-change: transform, opacity;
     animation: lmDropdownIn 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 html[data-luminol-mode='light'] .lm-select-menu {
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+    border-color: var(--luminol-border);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
 }
 
 .lm-select-menu.is-upward {
     transform-origin: bottom center;
+    animation: lmDropdownInUp 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .lm-select-menu.is-closing {
@@ -1957,14 +2073,40 @@ html[data-luminol-mode='light'] .lm-select-menu {
     animation: lmDropdownOut 135ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
+.lm-select-menu.is-upward.is-closing {
+    pointer-events: none;
+    animation: lmDropdownOutUp 135ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.lm-select-list {
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: 256px;
+    padding-right: 2px;
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(128, 128, 128, 0.35) transparent;
+}
+
+.lm-select-list::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+.lm-select-list::-webkit-scrollbar-thumb {
+    border: 0;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.35);
+    box-shadow: none;
+}
+
 .lm-select-option {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 7px;
     width: 100%;
-    min-height: 32px;
-    padding: 5px 10px;
+    min-height: 30px;
+    padding: 4px 7px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -1975,20 +2117,21 @@ html[data-luminol-mode='light'] .lm-select-menu {
     line-height: 18px;
     text-align: left;
     cursor: pointer;
+    user-select: none;
     outline: none !important;
-    transition: background-color 110ms ease, color 110ms ease;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 100ms ease, color 100ms ease;
 }
 
-.lm-select-option:hover,
-.lm-select-option.is-focused {
+.lm-select-option.is-highlighted {
     background: var(--luminol-hover);
     color: var(--luminol-text);
 }
 
-.lm-select-option.is-selected {
-    background: rgba(var(--luminol-primary-rgb), 0.14);
-    color: var(--luminol-text);
-    font-weight: 500;
+.lm-select-option:disabled {
+    color: var(--luminol-text-muted);
+    cursor: not-allowed;
 }
 
 .lm-select-option-text {
@@ -2000,7 +2143,12 @@ html[data-luminol-mode='light'] .lm-select-menu {
 }
 
 .lm-select-check {
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
     color: var(--luminol-primary-hover);
     opacity: 0;
 }
@@ -2013,25 +2161,86 @@ html[data-luminol-mode='light'] .lm-select-check {
     opacity: 1;
 }
 
+.lm-select-search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 4px 8px 0;
+    margin-top: 4px;
+    border-top: 1px solid var(--luminol-border-subtle);
+    color: var(--luminol-text-muted);
+}
+
+.lm-select-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--luminol-text) !important;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.lm-select-search-input::placeholder {
+    color: var(--luminol-text-muted);
+}
+
+.lm-select-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    color: var(--luminol-text-muted);
+}
+
 @keyframes lmDropdownIn {
     from {
         opacity: 0;
-        transform: translate3d(0, -5px, 0);
+        transform: translate3d(0, -6px, 0) scale(0.96);
     }
     to {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes lmDropdownInUp {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
 @keyframes lmDropdownOut {
     from {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(0, 0, 0) scale(1);
     }
     to {
         opacity: 0;
-        transform: translate3d(0, -4px, 0);
+        transform: translate3d(0, -5px, 0) scale(0.97);
+    }
+}
+
+@keyframes lmDropdownOutUp {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(0, 5px, 0) scale(0.97);
     }
 }
 
@@ -2145,7 +2354,11 @@ li.select2-results__option--highlighted .user-block .description {
     border-radius: 8px !important;
     box-shadow: none !important;
     cursor: pointer;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.btn:not(:disabled):not(.disabled):active {
+    transform: scale(0.97);
 }
 
 .btn-sm {
@@ -2260,6 +2473,8 @@ a:focus {
 }
 
 .btn-group[data-toggle='buttons'] {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     flex-wrap: nowrap;
     max-width: 100%;
@@ -2273,7 +2488,27 @@ a:focus {
     scrollbar-width: none;
 }
 
+.lm-segmented-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: 6px;
+    background: var(--luminol-active-pill);
+    border: 1px solid var(--luminol-active-pill-border);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, width;
+}
+
+html[data-luminol-mode='light'] .lm-segmented-glider {
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
 .btn-group[data-toggle='buttons'] > .btn {
+    position: relative;
+    z-index: 1;
     height: 28px;
     padding: 0 11px;
     margin: 0 !important;
@@ -2284,7 +2519,11 @@ a:focus {
     font-size: 12.5px;
     outline: none !important;
     box-shadow: none !important;
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    transition: background-color 160ms ease, border-color 160ms ease, color 180ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-group[data-toggle='buttons'] > .btn:active {
+    transform: scale(0.96);
 }
 
 .btn-group[data-toggle='buttons'] > .btn:hover,
@@ -2305,6 +2544,14 @@ a:focus {
     box-shadow: none !important;
 }
 
+.btn-group[data-toggle='buttons'].has-lm-glider > .btn.active,
+.btn-group[data-toggle='buttons'].has-lm-glider > .btn.active:hover,
+.btn-group[data-toggle='buttons'].has-lm-glider > .btn.active:focus,
+.btn-group[data-toggle='buttons'].has-lm-glider > .btn.active.focus {
+    background: transparent !important;
+    border-color: transparent !important;
+}
+
 /* ==========================================================================
    8. NAVIGATION TABS — Clean Segmented Bar (matches AccountNavigation.tsx)
    ========================================================================== */
@@ -2321,6 +2568,8 @@ a:focus {
 }
 
 .nav-tabs-custom > .nav-tabs {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-wrap: nowrap !important;
     align-items: center;
@@ -2335,6 +2584,29 @@ a:focus {
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
+}
+
+.lm-tab-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: 7px;
+    background: var(--luminol-active-pill);
+    border: 1px solid var(--luminol-active-pill-border);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, width;
+}
+
+html[data-luminol-mode='light'] .lm-tab-glider {
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.lm-tab-glider.is-danger {
+    background: var(--luminol-danger);
+    border-color: var(--luminol-danger);
 }
 
 .nav-tabs-custom > .nav-tabs::-webkit-scrollbar {
@@ -2369,6 +2641,8 @@ a:focus {
 }
 
 .nav-tabs-custom > .nav-tabs > li > a {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -2381,7 +2655,11 @@ a:focus {
     background: transparent !important;
     border: 1px solid transparent !important;
     border-radius: 7px !important;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color 150ms ease, color 180ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-tabs-custom > .nav-tabs > li > a:active {
+    transform: scale(0.96);
 }
 
 .nav-tabs-custom > .nav-tabs > li > a:hover {
@@ -2394,6 +2672,13 @@ a:focus {
     background: var(--luminol-active-pill) !important;
     border-color: var(--luminol-active-pill-border) !important;
     color: #ffffff !important;
+}
+
+.nav-tabs-custom > .nav-tabs.has-lm-glider > li.active > a,
+.nav-tabs-custom > .nav-tabs.has-lm-glider > li.active:hover > a,
+.nav-tabs-custom > .nav-tabs.has-lm-glider > li.tab-danger.active > a {
+    background: transparent !important;
+    border-color: transparent !important;
 }
 
 .nav-tabs-custom > .nav-tabs > li.tab-danger > a:hover {
@@ -2750,8 +3035,9 @@ html[data-luminol-mode='light'] .sweet-alert {
 }
 
 .sweet-alert input:focus {
-    border-color: var(--luminol-primary) !important;
-    box-shadow: 0 0 0 3px rgba(var(--luminol-primary-rgb), 0.16) !important;
+    border-color: rgba(var(--luminol-primary-rgb), 0.75) !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 .sweet-alert .sa-button-container {
@@ -3175,4 +3461,115 @@ html[data-luminol-mode='light'] .sweet-alert {
     right: 10px;
     color: var(--luminol-text-muted);
     height: 0;
+}
+
+/* ==========================================================================
+   11. AVATAR SHARED-ELEMENT ZOOM LIGHTBOX (1:1 with Client Avatar.tsx)
+   ========================================================================== */
+.lm-dropdown-avatar,
+.lm-sidebar-avatar-frame,
+.lm-avatar-row-img,
+.lm-identity-avatar {
+    cursor: zoom-in;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease;
+}
+
+.lm-dropdown-avatar:hover,
+.lm-sidebar-avatar-frame:hover,
+.lm-avatar-row-img:hover,
+.lm-identity-avatar:hover {
+    filter: brightness(1.06);
+}
+
+.lm-dropdown-avatar:active,
+.lm-sidebar-avatar-frame:active,
+.lm-avatar-row-img:active,
+.lm-identity-avatar:active {
+    transform: scale(0.95);
+}
+
+.lm-avatar-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.82);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    cursor: zoom-out;
+    transition: opacity 250ms ease;
+}
+
+.lm-avatar-lightbox.is-visible {
+    opacity: 1;
+}
+
+.lm-avatar-lightbox-close {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2610;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(24, 24, 24, 0.75);
+    color: #f0f0f0;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.lm-avatar-lightbox-close:hover {
+    background: rgba(42, 42, 42, 0.92);
+}
+
+.lm-avatar-lightbox-close:active {
+    transform: scale(0.94);
+}
+
+.lm-avatar-lightbox-stage {
+    position: relative;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #141414;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(255, 255, 255, 0.14);
+    cursor: default;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+}
+
+.lm-avatar-lightbox-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.lm-avatar-lightbox-caption {
+    margin-top: 16px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(24, 24, 24, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f0f0f0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+    transition: opacity 200ms ease 60ms, transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+}
+
+.lm-avatar-lightbox.is-visible .lm-avatar-lightbox-caption {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
 }

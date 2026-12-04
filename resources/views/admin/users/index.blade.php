@@ -51,9 +51,9 @@
                         <td><code>#{{ $user->id }}</code></td>
                         <td>
                             <div style="display:flex; align-items:center; gap:10px;">
-                                <a href="{{ route('admin.users.view', $user->id) }}" style="display:inline-flex; flex:none;">
+                                <span style="display:inline-flex; flex:none;">
                                     <img src="{{ $user->display_avatar_url }}" class="lm-avatar-row-img" alt="{{ $user->username }}" />
-                                </a>
+                                </span>
                                 <div style="min-width:0;">
                                     <div style="display:flex; align-items:center; gap:6px;">
                                         <a href="{{ route('admin.users.view', $user->id) }}">{{ $user->username }}</a>
@@ -77,7 +77,7 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            <span class="lm-badge">{{ ucfirst($uPrefs['theme']) }} &middot; {{ ucfirst($uPrefs['sidebarStyle']) }}</span>
+                            <span class="lm-badge">{{ $uPrefs['theme'] === 'oled' ? 'Black OLED' : ucfirst($uPrefs['theme']) }} &middot; {{ ucfirst($uPrefs['sidebarStyle']) }}</span>
                         </td>
                         <td class="text-center">
                             <a href="{{ route('admin.servers', ['filter[owner_id]' => $user->id]) }}"><code>{{ $user->servers_count }}</code></a>

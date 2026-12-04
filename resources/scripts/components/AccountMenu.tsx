@@ -425,6 +425,9 @@ const AccountMenu = ({ children, onLogout }: Props) => {
 
         const onPointerDown = (event: PointerEvent) => {
             const target = event.target as Node | null;
+            if (target instanceof Element && target.closest('[data-luminol-avatar-lightbox]')) {
+                return;
+            }
             if (target && !triggerWrapRef.current?.contains(target) && !panelRef.current?.contains(target)) {
                 closeMenu(false);
             }

@@ -17,10 +17,9 @@
 <div class="lm-identity-bar">
     <div class="lm-identity-left">
         <span
+            id="userHeroAvatar"
             class="lm-identity-avatar"
-            data-toggle="modal"
-            data-target="#avatarPreviewModal"
-            title="View full avatar"
+            title="Click to zoom avatar"
         >
             <img src="{{ $user->display_avatar_url }}" alt="{{ $user->username }}" />
         </span>
@@ -46,7 +45,7 @@
     </div>
 
     <div class="lm-identity-actions">
-        <button type="button" class="btn btn-sm btn-default" data-toggle="modal" data-target="#avatarPreviewModal">
+        <button type="button" class="btn btn-sm btn-default" data-avatar-zoom-target="#userHeroAvatar">
             View avatar
         </button>
 
@@ -286,6 +285,7 @@
                             <select name="theme" class="form-control">
                                 <option value="system" @if($preferences['theme'] === 'system') selected @endif>System</option>
                                 <option value="dark" @if($preferences['theme'] === 'dark') selected @endif>Dark</option>
+                                <option value="oled" @if($preferences['theme'] === 'oled') selected @endif>Black OLED</option>
                                 <option value="light" @if($preferences['theme'] === 'light') selected @endif>Light</option>
                             </select>
                         </div>

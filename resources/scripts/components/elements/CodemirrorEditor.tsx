@@ -108,6 +108,16 @@ const EditorContainer = styled.div`
         font-family: inherit !important;
     }
 
+    html[data-luminol-mode='oled'] & .CodeMirror.cm-s-ayu-mirage {
+        border: 1px solid var(--luminol-border-subtle, #181818);
+        background: #000000 !important;
+    }
+
+    html[data-luminol-mode='oled'] & .CodeMirror.cm-s-ayu-mirage .CodeMirror-gutters {
+        background: #050505 !important;
+        border-right: 1px solid var(--luminol-border-subtle, #181818) !important;
+    }
+
     .CodeMirror.cm-s-default {
         border: 1px solid var(--luminol-border, #dcdce2);
         background: #ffffff;

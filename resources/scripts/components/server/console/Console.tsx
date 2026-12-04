@@ -22,26 +22,54 @@ import { resolveEditorFontStack, useLuminolPreferences } from '@/components/lumi
 import 'xterm/css/xterm.css';
 import styles from './style.module.css';
 
-const termTheme = {
-    background: '#141414',
-    cursor: 'transparent',
-    black: th`colors.black`.toString(),
-    red: '#E54B4B',
-    green: '#9ECE58',
-    yellow: '#FAED70',
-    blue: '#396FE2',
-    magenta: '#BB80B3',
-    cyan: '#2DDAFD',
-    white: '#d4d4d8',
-    brightBlack: 'rgba(255, 255, 255, 0.24)',
-    brightRed: '#FF5370',
-    brightGreen: '#C3E88D',
-    brightYellow: '#FFCB6B',
-    brightBlue: '#82AAFF',
-    brightMagenta: '#C792EA',
-    brightCyan: '#89DDFF',
-    brightWhite: '#ffffff',
-    selection: '#FAF089',
+const buildTermTheme = (mode: 'dark' | 'oled' | 'light') => {
+    if (mode === 'light') {
+        return {
+            background: '#ffffff',
+            foreground: '#18181b',
+            cursor: 'transparent',
+            black: '#18181b',
+            red: '#dc2626',
+            green: '#16a34a',
+            yellow: '#ca8a04',
+            blue: '#2563eb',
+            magenta: '#9333ea',
+            cyan: '#0891b2',
+            white: '#3f3f46',
+            brightBlack: 'rgba(24, 24, 27, 0.35)',
+            brightRed: '#ef4444',
+            brightGreen: '#22c55e',
+            brightYellow: '#d97706',
+            brightBlue: '#3b82f6',
+            brightMagenta: '#a855f7',
+            brightCyan: '#06b6d4',
+            brightWhite: '#09090b',
+            selection: 'rgba(26, 124, 240, 0.2)',
+        };
+    }
+
+    return {
+        background: mode === 'oled' ? '#000000' : '#141414',
+        foreground: '#e5e5e5',
+        cursor: 'transparent',
+        black: mode === 'oled' ? '#000000' : th`colors.black`.toString(),
+        red: '#E54B4B',
+        green: '#9ECE58',
+        yellow: '#FAED70',
+        blue: '#396FE2',
+        magenta: '#BB80B3',
+        cyan: '#2DDAFD',
+        white: '#d4d4d8',
+        brightBlack: 'rgba(255, 255, 255, 0.24)',
+        brightRed: '#FF5370',
+        brightGreen: '#C3E88D',
+        brightYellow: '#FFCB6B',
+        brightBlue: '#82AAFF',
+        brightMagenta: '#C792EA',
+        brightCyan: '#89DDFF',
+        brightWhite: '#ffffff',
+        selection: '#FAF089',
+    };
 };
 
 const terminalProps: ITerminalOptions = {
@@ -51,7 +79,7 @@ const terminalProps: ITerminalOptions = {
     fontSize: 12,
     fontFamily: th('fontFamily.mono'),
     rows: 30,
-    theme: termTheme,
+    theme: buildTermTheme('dark'),
 };
 
 const ConsoleCard = styled.div`
@@ -61,8 +89,12 @@ const ConsoleCard = styled.div`
     width: 100%;
     border-radius: 12px;
     overflow: hidden;
-    background: #141414;
+    background: var(--luminol-background, #141414);
     border: 1px solid var(--luminol-border-subtle, #2a2a2a);
+
+    html[data-luminol-mode='light'] & {
+        background: #ffffff;
+    }
 `;
 
 const TopBar = styled.div`
@@ -72,8 +104,12 @@ const TopBar = styled.div`
     gap: 10px;
     height: 36px;
     padding: 0 10px 0 13px;
-    background: #1a1a1a;
-    border-bottom: 1px solid #262626;
+    background: var(--luminol-surface, #1a1a1a);
+    border-bottom: 1px solid var(--luminol-border-subtle, #262626);
+
+    html[data-luminol-mode='light'] & {
+        background: #fafafa;
+    }
 `;
 
 const TopLeft = styled.div`
@@ -92,14 +128,14 @@ const ConnDot = styled.span<{ $connected: boolean }>`
 `;
 
 const TopTitle = styled.span`
-    color: #e5e5e5;
+    color: var(--luminol-text, #e5e5e5);
     font-size: 12px;
     font-weight: 500;
     line-height: 16px;
 `;
 
 const ContainerTag = styled.span`
-    color: #737373;
+    color: var(--luminol-text-muted, #737373);
     font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
     font-size: 11px;
     line-height: 15px;
@@ -125,21 +161,25 @@ const IconBtn = styled.button`
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #8f8f8f;
+    color: var(--luminol-text-muted, #8f8f8f);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: color 120ms ease, background-color 120ms ease;
 
     &:hover {
-        color: #f0f0f0;
-        background: #262626;
+        color: var(--luminol-text, #f0f0f0);
+        background: var(--luminol-hover, #262626);
     }
 `;
 
 const ViewportBox = styled.div`
     height: clamp(300px, 46vh, 470px);
     padding: 6px 8px;
-    background: #141414;
+    background: var(--luminol-background, #141414);
+
+    html[data-luminol-mode='light'] & {
+        background: #ffffff;
+    }
 `;
 
 const CommandBar = styled.div`
@@ -148,9 +188,13 @@ const CommandBar = styled.div`
     align-items: center;
     height: 40px;
     padding: 0 6px 0 11px;
-    background: #1a1a1a;
-    border-top: 1px solid #262626;
+    background: var(--luminol-surface, #1a1a1a);
+    border-top: 1px solid var(--luminol-border-subtle, #262626);
     transition: border-color 140ms ease;
+
+    html[data-luminol-mode='light'] & {
+        background: #fafafa;
+    }
 
     &:focus-within {
         border-top-color: rgba(var(--luminol-primary-rgb), 0.55);
@@ -161,7 +205,7 @@ const PromptGlyph = styled.span`
     display: inline-flex;
     align-items: center;
     flex: none;
-    color: #8f8f8f;
+    color: var(--luminol-text-muted, #8f8f8f);
     margin-right: 8px;
 `;
 
@@ -172,13 +216,13 @@ const CommandField = styled.input`
     padding: 0;
     border: 0;
     background: transparent;
-    color: #f0f0f0;
+    color: var(--luminol-text, #f0f0f0);
     font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
     font-size: var(--luminol-code-font-size, 13px);
     outline: none;
 
     &::placeholder {
-        color: #6b6b6b;
+        color: var(--luminol-text-muted, #6b6b6b);
     }
 
     &:disabled {
@@ -197,8 +241,8 @@ const SendCommandBtn = styled.button`
     margin-left: 6px;
     border: 0;
     border-radius: 6px;
-    background: #252525;
-    color: #d4d4d4;
+    background: var(--luminol-hover, #252525);
+    color: var(--luminol-text-secondary, #d4d4d4);
     cursor: pointer;
     transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
 
@@ -217,11 +261,12 @@ export default () => {
     const TERMINAL_PRELUDE = '\u001b[1m\u001b[33mcontainer@luminol~ \u001b[0m';
     const ref = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-    const { preferences } = useLuminolPreferences();
+    const { preferences, resolvedTheme } = useLuminolPreferences();
     const terminal = useMemo(
         () =>
             new Terminal({
                 ...terminalProps,
+                theme: buildTermTheme(resolvedTheme),
                 fontFamily: resolveEditorFontStack(preferences.editorFont),
                 fontSize: Math.max(11, preferences.editorFontSize - 1),
             }),
@@ -326,12 +371,13 @@ export default () => {
     }, [terminal, connected]);
 
     useEffect(() => {
+        terminal.setOption('theme', buildTermTheme(resolvedTheme));
         terminal.setOption('fontFamily', resolveEditorFontStack(preferences.editorFont));
         terminal.setOption('fontSize', Math.max(11, preferences.editorFontSize - 1));
         if (terminal.element) {
             fitAddon.fit();
         }
-    }, [terminal, fitAddon, preferences.editorFont, preferences.editorFontSize]);
+    }, [terminal, fitAddon, resolvedTheme, preferences.editorFont, preferences.editorFontSize]);
 
     useEventListener(
         'resize',

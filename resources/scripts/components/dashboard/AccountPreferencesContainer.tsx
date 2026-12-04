@@ -304,6 +304,7 @@ const PillThumb = styled.span<{ $checked: boolean }>`
 const THEME_OPTIONS: SelectOption[] = [
     { value: 'system', label: 'System' },
     { value: 'dark', label: 'Dark' },
+    { value: 'oled', label: 'Black OLED' },
     { value: 'light', label: 'Light' },
 ];
 
