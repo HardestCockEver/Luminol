@@ -44,10 +44,16 @@
                 } catch (e) {
                     document.documentElement.setAttribute('data-luminol-mode', 'dark');
                 }
+
+                if ('serviceWorker' in navigator) {
+                    window.addEventListener('load', function () {
+                        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+                    });
+                }
             })();
         </script>
 
-        @include('layouts.scripts')
+        <div id="lmHeadData">@include('layouts.scripts')</div>
 
         @section('scripts')
             {!! Theme::css('vendor/select2/select2.min.css?t={cache-version}') !!}
@@ -59,7 +65,7 @@
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.13') !!}
+            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.14') !!}
         @show
     </head>
     <body class="luminol-admin">
@@ -92,7 +98,7 @@
             <a href="{{ route('admin.index') }}" class="lm-topbar-brand">{{ config('app.name', 'Luminol') }}</a>
 
             <div class="lm-topbar-nav">
-                <button type="button" id="lmThemeToggle" class="lm-topbar-icon-btn" title="Switch Dark / Light theme" aria-label="Switch theme">
+                <button type="button" id="lmThemeToggle" class="lm-topbar-icon-btn" title="Switch Dark / Black OLED / Light theme" aria-label="Switch theme">
                     <svg class="lm-icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
                     </svg>
@@ -160,7 +166,10 @@
         <div class="lm-shell">
             <div id="lmSidebarBackdrop" class="lm-sidebar-backdrop" aria-hidden="true"></div>
 
-            <aside id="lmAdminSidebar" class="lm-sidebar" aria-label="Admin navigation">
+            @php
+                $authPrefs = $authUser ? $authUser->resolvedPreferences() : ['theme' => 'dark', 'sidebarStyle' => 'default'];
+            @endphp
+            <aside id="lmAdminSidebar" class="lm-sidebar" aria-label="Admin navigation" data-auth-theme="{{ $authPrefs['theme'] }}" data-auth-sidebar="{{ $authPrefs['sidebarStyle'] }}">
                 <div class="lm-sidebar-inner">
                     <div class="lm-sidebar-brandbar">
                         <a href="{{ route('admin.index') }}" class="lm-sidebar-brandlink">{{ config('app.name', 'Luminol') }}</a>
@@ -190,15 +199,15 @@
                     <nav class="lm-sidebar-nav">
                         <div class="lm-nav-group">
                             <span class="lm-nav-label">Overview</span>
-                            <a href="{{ route('admin.index') }}" class="lm-nav-item {{ $currentRoute === 'admin.index' ? 'active' : '' }}" title="Overview">
+                            <a href="{{ route('admin.index') }}" class="lm-nav-item {{ $currentRoute === 'admin.index' ? 'active' : '' }}" data-route-prefix="admin.index" title="Overview">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                                 <span class="lm-nav-text">Overview</span>
                             </a>
-                            <a href="{{ route('admin.settings') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.settings') ? 'active' : '' }}" title="Settings">
+                            <a href="{{ route('admin.settings') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.settings') ? 'active' : '' }}" data-route-prefix="admin.settings" title="Settings">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
                                 <span class="lm-nav-text">Settings</span>
                             </a>
-                            <a href="{{ route('admin.api.index') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.api') ? 'active' : '' }}" title="Application API">
+                            <a href="{{ route('admin.api.index') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.api') ? 'active' : '' }}" data-route-prefix="admin.api" title="Application API">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                                 <span class="lm-nav-text">Application API</span>
                             </a>
@@ -206,23 +215,23 @@
 
                         <div class="lm-nav-group">
                             <span class="lm-nav-label">Management</span>
-                            <a href="{{ route('admin.servers') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.servers') ? 'active' : '' }}" title="Servers">
+                            <a href="{{ route('admin.servers') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.servers') ? 'active' : '' }}" data-route-prefix="admin.servers" title="Servers">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
                                 <span class="lm-nav-text">Servers</span>
                             </a>
-                            <a href="{{ route('admin.users') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.users') ? 'active' : '' }}" title="Users">
+                            <a href="{{ route('admin.users') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.users') ? 'active' : '' }}" data-route-prefix="admin.users" title="Users">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                                 <span class="lm-nav-text">Users</span>
                             </a>
-                            <a href="{{ route('admin.nodes') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.nodes') ? 'active' : '' }}" title="Nodes">
+                            <a href="{{ route('admin.nodes') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.nodes') ? 'active' : '' }}" data-route-prefix="admin.nodes" title="Nodes">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
                                 <span class="lm-nav-text">Nodes</span>
                             </a>
-                            <a href="{{ route('admin.locations') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.locations') ? 'active' : '' }}" title="Locations">
+                            <a href="{{ route('admin.locations') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.locations') ? 'active' : '' }}" data-route-prefix="admin.locations" title="Locations">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
                                 <span class="lm-nav-text">Locations</span>
                             </a>
-                            <a href="{{ route('admin.databases') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.databases') ? 'active' : '' }}" title="Databases">
+                            <a href="{{ route('admin.databases') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.databases') ? 'active' : '' }}" data-route-prefix="admin.databases" title="Databases">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
                                 <span class="lm-nav-text">Databases</span>
                             </a>
@@ -230,11 +239,11 @@
 
                         <div class="lm-nav-group">
                             <span class="lm-nav-label">Service Management</span>
-                            <a href="{{ route('admin.mounts') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.mounts') ? 'active' : '' }}" title="Mounts">
+                            <a href="{{ route('admin.mounts') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.mounts') ? 'active' : '' }}" data-route-prefix="admin.mounts" title="Mounts">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                                 <span class="lm-nav-text">Mounts</span>
                             </a>
-                            <a href="{{ route('admin.nests') }}" class="lm-nav-item {{ starts_with($currentRoute, 'admin.nests') ? 'active' : '' }}" title="Nests">
+                            <a href="{{ route('admin.nests') }}" class="lm-nav-item {{ (starts_with($currentRoute, 'admin.nests') || starts_with($currentRoute, 'admin.eggs')) ? 'active' : '' }}" data-route-prefix="admin.nests" title="Nests">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                                 <span class="lm-nav-text">Nests</span>
                             </a>
@@ -242,7 +251,7 @@
 
                         <div class="lm-nav-group">
                             <span class="lm-nav-label">Workspace</span>
-                            <a href="{{ route('index') }}" class="lm-nav-item" title="Back to Client Panel">
+                            <a href="{{ route('index') }}" class="lm-nav-item" data-no-spa="1" title="Back to Client Panel">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                                 <span class="lm-nav-text">Client Panel</span>
                             </a>
@@ -262,7 +271,7 @@
                 <div id="lmContentLoader" class="lm-content-loader" aria-hidden="true">
                     <span class="lm-spin-dots"><i></i><i></i><i></i><i></i></span>
                 </div>
-                <div class="lm-page-container">
+                <div id="lmPageContainer" class="lm-page-container">
                     <header class="content-header">
                         @yield('content-header')
                     </header>
@@ -311,7 +320,47 @@
 
             <script>
                 (function () {
+                    var _rawSetTimeout = window.setTimeout.bind(window);
+                    var _rawClearTimeout = window.clearTimeout.bind(window);
+                    var _rawSetInterval = window.setInterval.bind(window);
+                    var _rawClearInterval = window.clearInterval.bind(window);
+
+                    // Track page-level timers & XHRs so SPA navigation tears down recurring loops cleanly
+                    var pageTimeouts = new Set();
+                    var pageIntervals = new Set();
+                    var pageXhrs = new Set();
+
+                    window.setTimeout = function (fn, delay) {
+                        var args = Array.prototype.slice.call(arguments, 2);
+                        var id = _rawSetTimeout(function () {
+                            pageTimeouts.delete(id);
+                            if (typeof fn === 'function') fn.apply(window, args);
+                        }, delay);
+                        pageTimeouts.add(id);
+                        return id;
+                    };
+                    window.clearTimeout = function (id) {
+                        pageTimeouts.delete(id);
+                        return _rawClearTimeout(id);
+                    };
+                    window.setInterval = function (fn, delay) {
+                        var args = Array.prototype.slice.call(arguments, 2);
+                        var id = _rawSetInterval(function () {
+                            if (typeof fn === 'function') fn.apply(window, args);
+                        }, delay);
+                        pageIntervals.add(id);
+                        return id;
+                    };
+                    window.clearInterval = function (id) {
+                        pageIntervals.delete(id);
+                        return _rawClearInterval(id);
+                    };
+
+                    var GLIDE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+                    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
                     var sidebar = document.getElementById('lmAdminSidebar');
+                    var sidebarNav = sidebar ? sidebar.querySelector('.lm-sidebar-nav') : null;
                     var backdrop = document.getElementById('lmSidebarBackdrop');
                     var toggleBtn = document.getElementById('lmSidebarToggle');
                     var closeBtn = document.getElementById('lmSidebarClose');
@@ -325,6 +374,9 @@
                     var fullscreenLoader = document.getElementById('lmFullscreenLoader');
                     var lastClickedSubmitBtn = null;
 
+                    /* ----------------------------------------------------------
+                     * 1. Top Progress Bar & Centered 4-Dot Spinner
+                     * ---------------------------------------------------------- */
                     var lmProgress = (function () {
                         var current = 35;
                         var trickleTimer = null;
@@ -338,10 +390,10 @@
                         }
 
                         function start(withContentSpinner) {
-                            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-                            if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
-                            if (trickleTimer) { clearInterval(trickleTimer); trickleTimer = null; }
-                            if (spinnerTimer) { clearTimeout(spinnerTimer); spinnerTimer = null; }
+                            if (hideTimer) { _rawClearTimeout(hideTimer); hideTimer = null; }
+                            if (resetTimer) { _rawClearTimeout(resetTimer); resetTimer = null; }
+                            if (trickleTimer) { _rawClearInterval(trickleTimer); trickleTimer = null; }
+                            if (spinnerTimer) { _rawClearTimeout(spinnerTimer); spinnerTimer = null; }
 
                             if (progressBar) {
                                 progressBar.style.transition = 'opacity 140ms ease';
@@ -352,70 +404,55 @@
                                 setWidth(18);
                                 void progressTrack.offsetWidth;
                                 progressTrack.style.transition = 'width 320ms cubic-bezier(0.22, 0.61, 0.36, 1)';
-                                setWidth(38);
+                                setWidth(40);
                             }
 
-                            trickleTimer = setInterval(function () {
+                            trickleTimer = _rawSetInterval(function () {
                                 if (current < 90) {
                                     setWidth(Math.min(90, current + Math.max(0.6, (90 - current) * 0.08)));
                                 }
-                            }, 220);
+                            }, 200);
 
                             if (withContentSpinner) {
-                                spinnerTimer = setTimeout(function () {
+                                spinnerTimer = _rawSetTimeout(function () {
                                     if (mainEl) mainEl.classList.add('is-loading');
                                     if (contentLoader) contentLoader.classList.add('is-visible');
-                                }, 55);
+                                }, 95);
                             }
                         }
 
                         function done() {
-                            if (trickleTimer) { clearInterval(trickleTimer); trickleTimer = null; }
-                            if (spinnerTimer) { clearTimeout(spinnerTimer); spinnerTimer = null; }
+                            if (trickleTimer) { _rawClearInterval(trickleTimer); trickleTimer = null; }
+                            if (spinnerTimer) { _rawClearTimeout(spinnerTimer); spinnerTimer = null; }
                             if (mainEl) mainEl.classList.remove('is-loading');
                             if (contentLoader) contentLoader.classList.remove('is-visible');
                             if (fullscreenLoader) fullscreenLoader.classList.remove('is-visible');
 
                             setWidth(100);
-                            hideTimer = setTimeout(function () {
+                            hideTimer = _rawSetTimeout(function () {
                                 if (progressBar) progressBar.classList.remove('is-visible');
-                            }, 240);
-                            resetTimer = setTimeout(function () {
+                            }, 220);
+                            resetTimer = _rawSetTimeout(function () {
                                 if (progressTrack) {
                                     progressTrack.style.transition = 'none';
                                     setWidth(0);
                                 }
-                            }, 460);
+                            }, 440);
                         }
 
                         return { start: start, done: done };
                     })();
 
-                    // Finish initial top progress bar once DOM & scripts are ready
                     if (document.readyState === 'complete') {
                         lmProgress.done();
                     } else {
-                        window.addEventListener('load', function () {
-                            lmProgress.done();
-                        });
-                        setTimeout(function () {
-                            lmProgress.done();
-                        }, 900);
+                        window.addEventListener('load', function () { lmProgress.done(); });
+                        _rawSetTimeout(function () { lmProgress.done(); }, 800);
                     }
 
-                    // Reset loading UI when restoring from mobile/desktop Back-Forward Cache (bfcache)
-                    window.addEventListener('pageshow', function (event) {
-                        if (event.persisted) {
-                            lmProgress.done();
-                            document.querySelectorAll('.btn.is-loading').forEach(function (b) {
-                                b.classList.remove('is-loading');
-                            });
-                            document.querySelectorAll('form[data-lm-submitting]').forEach(function (f) {
-                                f.removeAttribute('data-lm-submitting');
-                            });
-                        }
-                    });
-
+                    /* ----------------------------------------------------------
+                     * 2. Shell Controls: Sidebar Drawer, Profile Menu, Theme, Logout
+                     * ---------------------------------------------------------- */
                     function setSidebarOpen(open) {
                         if (!sidebar || !backdrop) return;
                         sidebar.classList.toggle('is-open', open);
@@ -433,14 +470,10 @@
                         });
                     }
                     if (closeBtn) {
-                        closeBtn.addEventListener('click', function () {
-                            setSidebarOpen(false);
-                        });
+                        closeBtn.addEventListener('click', function () { setSidebarOpen(false); });
                     }
                     if (backdrop) {
-                        backdrop.addEventListener('click', function () {
-                            setSidebarOpen(false);
-                        });
+                        backdrop.addEventListener('click', function () { setSidebarOpen(false); });
                     }
 
                     function setProfileOpen(open) {
@@ -456,9 +489,7 @@
                             setProfileOpen(!profileMenu.classList.contains('is-open'));
                         });
                         document.addEventListener('click', function (e) {
-                            if (e.target && e.target.closest && e.target.closest('.lm-avatar-lightbox')) {
-                                return;
-                            }
+                            if (e.target && e.target.closest && e.target.closest('.lm-avatar-lightbox')) return;
                             if (!profileMenu.contains(e.target) && e.target !== profileBtn) {
                                 setProfileOpen(false);
                             }
@@ -515,7 +546,7 @@
                             $.ajax({
                                 type: 'POST',
                                 url: '{{ route('auth.logout') }}',
-                                data: { _token: '{{ csrf_token() }}' },
+                                data: { _token: document.querySelector('meta[name="_token"]').getAttribute('content') },
                                 complete: function () {
                                     window.location.href = '{{ route('auth.login') }}';
                                 }
@@ -523,15 +554,941 @@
                         });
                     });
 
-                    // Navigation link loading bar + centered content spinner
+                    // Strip Bootstrap 3 stuck .focus class after pointer click
                     document.addEventListener('click', function (e) {
-                        var submitTrigger = e.target.closest ? e.target.closest('button[type="submit"], input[type="submit"]') : null;
-                        if (submitTrigger) {
-                            lastClickedSubmitBtn = submitTrigger;
+                        var btn = e.target && e.target.closest ? e.target.closest('.btn') : null;
+                        if (btn) {
+                            _rawSetTimeout(function () {
+                                btn.classList.remove('focus');
+                                if (document.activeElement === btn && btn.blur) btn.blur();
+                            }, 0);
+                        }
+                    });
+
+                    /* ----------------------------------------------------------
+                     * 3. Sidebar Vertical Sliding Glider (Persistent Across SPA Swaps)
+                     * ---------------------------------------------------------- */
+                    var sbGlider = null;
+                    function getNavRelOffset(item) {
+                        var navRect = sidebarNav.getBoundingClientRect();
+                        var itemRect = item.getBoundingClientRect();
+                        return {
+                            left: Math.round(itemRect.left - navRect.left),
+                            top: Math.round(itemRect.top - navRect.top),
+                            width: Math.round(itemRect.width),
+                            height: Math.round(itemRect.height)
+                        };
+                    }
+
+                    function moveSidebarGlider(item, animate) {
+                        if (!sidebarNav || !sbGlider) return;
+                        if (!item || item.offsetWidth === 0) {
+                            sbGlider.style.opacity = '0';
+                            return;
+                        }
+                        var pos = getNavRelOffset(item);
+                        sbGlider.style.transition = (animate && !reduceMotion)
+                            ? 'transform 340ms ' + GLIDE_EASE + ', width 240ms ' + GLIDE_EASE + ', height 240ms ' + GLIDE_EASE + ', opacity 150ms ease'
+                            : 'none';
+                        sbGlider.style.opacity = '1';
+                        sbGlider.style.width = pos.width + 'px';
+                        sbGlider.style.height = pos.height + 'px';
+                        sbGlider.style.transform = 'translate3d(' + pos.left + 'px, ' + pos.top + 'px, 0)';
+                    }
+
+                    if (sidebarNav) {
+                        sbGlider = document.createElement('span');
+                        sbGlider.className = 'lm-sidebar-glider';
+                        sbGlider.setAttribute('aria-hidden', 'true');
+                        sidebarNav.insertBefore(sbGlider, sidebarNav.firstChild);
+                        sidebarNav.classList.add('has-lm-glider');
+                        moveSidebarGlider(sidebarNav.querySelector('.lm-nav-item.active'), false);
+
+                        if (window.ResizeObserver) {
+                            new ResizeObserver(function () {
+                                moveSidebarGlider(sidebarNav.querySelector('.lm-nav-item.active'), false);
+                            }).observe(sidebarNav);
+                        }
+                    }
+
+                    /* ----------------------------------------------------------
+                     * 4. LuminolSelect Controller (1:1 with LuminolSelect.tsx)
+                     * ---------------------------------------------------------- */
+                    var activeSelectDropdown = null;
+
+                    function closeActiveSelectDropdown() {
+                        if (!activeSelectDropdown) return;
+                        var closing = activeSelectDropdown;
+                        activeSelectDropdown = null;
+                        closing.trigger.classList.remove('is-open');
+                        closing.trigger.setAttribute('aria-expanded', 'false');
+                        closing.menu.classList.add('is-closing');
+                        _rawSetTimeout(function () {
+                            if (closing.menu.parentNode) {
+                                closing.menu.parentNode.removeChild(closing.menu);
+                            }
+                        }, 140);
+                    }
+
+                    function positionSelectMenu(trigger, menu, listEl, searchable) {
+                        var rect = trigger.getBoundingClientRect();
+                        var vw = document.documentElement.clientWidth || window.innerWidth;
+                        var vh = window.innerHeight;
+                        var margin = 8;
+                        var viewportMaxW = Math.max(160, vw - margin * 2);
+                        var minW = Math.min(Math.max(Math.round(rect.width), 190), viewportMaxW);
+                        var maxW = Math.min(Math.max(Math.round(rect.width), 360), viewportMaxW);
+
+                        menu.style.minWidth = minW + 'px';
+                        menu.style.maxWidth = maxW + 'px';
+
+                        var measuredW = Math.min(menu.offsetWidth || minW, maxW);
+                        var left = Math.round(Math.min(Math.max(rect.left, margin), Math.max(margin, vw - measuredW - margin)));
+                        var chromeH = searchable ? 48 : 10;
+                        var desiredH = Math.min(264, (listEl ? listEl.scrollHeight : 180)) + chromeH;
+
+                        var spaceBelow = vh - rect.bottom - margin - 6;
+                        var spaceAbove = rect.top - margin - 6;
+                        var upward = spaceBelow < Math.min(220, desiredH) && spaceAbove > spaceBelow;
+                        var availH = upward ? spaceAbove : spaceBelow;
+                        var listMaxH = Math.round(Math.max(96, Math.min(264, availH - chromeH)));
+
+                        if (listEl) listEl.style.maxHeight = listMaxH + 'px';
+                        menu.classList.toggle('is-upward', upward);
+                        menu.style.left = left + 'px';
+                        if (upward) {
+                            menu.style.top = 'auto';
+                            menu.style.bottom = Math.round(Math.max(margin, vh - rect.top + 6)) + 'px';
+                        } else {
+                            menu.style.bottom = 'auto';
+                            menu.style.top = Math.round(Math.max(margin, rect.bottom + 6)) + 'px';
+                        }
+                    }
+
+                    function upgradePageSelects(scopeEl) {
+                        var root = scopeEl || document;
+                        root.querySelectorAll('select.form-control').forEach(function (select) {
+                            if (
+                                select.multiple ||
+                                select.classList.contains('select2-hidden-accessible') ||
+                                select.hasAttribute('data-native-select') ||
+                                select.getAttribute('data-lm-select') === '1'
+                            ) {
+                                return;
+                            }
+
+                            select.setAttribute('data-lm-select', '1');
+                            select.style.display = 'none';
+
+                            var wrapper = document.createElement('div');
+                            wrapper.className = 'lm-select';
+
+                            var trigger = document.createElement('button');
+                            trigger.type = 'button';
+                            trigger.className = 'lm-select-trigger';
+                            trigger.setAttribute('aria-haspopup', 'listbox');
+                            trigger.setAttribute('aria-expanded', 'false');
+                            trigger.disabled = select.disabled;
+
+                            var labelSpan = document.createElement('span');
+                            labelSpan.className = 'lm-select-label';
+
+                            var chevronWrap = document.createElement('span');
+                            chevronWrap.className = 'lm-select-chevron';
+                            chevronWrap.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
+
+                            function syncLabel() {
+                                var opt = select.options[select.selectedIndex];
+                                labelSpan.textContent = opt ? opt.textContent : '';
+                                trigger.disabled = select.disabled;
+                            }
+
+                            syncLabel();
+                            trigger.appendChild(labelSpan);
+                            trigger.appendChild(chevronWrap);
+                            wrapper.appendChild(trigger);
+                            select.parentNode.insertBefore(wrapper, select.nextSibling);
+
+                            $(select).on('change.lmSelect', syncLabel);
+
+                            trigger.addEventListener('click', function (e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (trigger.disabled) return;
+
+                                if (activeSelectDropdown && activeSelectDropdown.trigger === trigger) {
+                                    closeActiveSelectDropdown();
+                                    return;
+                                }
+
+                                closeActiveSelectDropdown();
+
+                                var searchable = select.options.length >= 7;
+                                var menu = document.createElement('div');
+                                menu.className = 'lm-select-menu';
+
+                                var listEl = document.createElement('div');
+                                listEl.className = 'lm-select-list';
+                                listEl.setAttribute('role', 'listbox');
+                                menu.appendChild(listEl);
+
+                                var highlightedIdx = Math.max(0, select.selectedIndex);
+                                var renderedButtons = [];
+
+                                function setHighlighted(i) {
+                                    highlightedIdx = i;
+                                    renderedButtons.forEach(function (entry, k) {
+                                        entry.btn.classList.toggle('is-highlighted', k === i);
+                                    });
+                                }
+
+                                function renderOptions(queryStr) {
+                                    listEl.innerHTML = '';
+                                    renderedButtons = [];
+                                    var q = (queryStr || '').trim().toLowerCase();
+
+                                    Array.prototype.forEach.call(select.options, function (opt, origIdx) {
+                                        if (opt.disabled && opt.hidden) return;
+                                        var labelTxt = opt.textContent || '';
+                                        if (q && labelTxt.toLowerCase().indexOf(q) === -1) return;
+
+                                        var curRenderIdx = renderedButtons.length;
+                                        var isSel = origIdx === select.selectedIndex;
+                                        var item = document.createElement('button');
+                                        item.type = 'button';
+                                        item.className = 'lm-select-option' + (isSel ? ' is-selected' : '');
+                                        item.setAttribute('role', 'option');
+                                        item.setAttribute('aria-selected', isSel ? 'true' : 'false');
+                                        item.disabled = opt.disabled;
+
+                                        var txt = document.createElement('span');
+                                        txt.className = 'lm-select-option-text';
+                                        txt.textContent = labelTxt;
+
+                                        var checkSlot = document.createElement('span');
+                                        checkSlot.className = 'lm-select-check';
+                                        checkSlot.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+                                        item.appendChild(txt);
+                                        item.appendChild(checkSlot);
+
+                                        item.addEventListener('mouseenter', function () {
+                                            if (!opt.disabled) setHighlighted(curRenderIdx);
+                                        });
+
+                                        item.addEventListener('click', function (ev) {
+                                            ev.preventDefault();
+                                            ev.stopPropagation();
+                                            if (opt.disabled) return;
+                                            if (select.selectedIndex !== origIdx) {
+                                                select.selectedIndex = origIdx;
+                                                syncLabel();
+                                                select.dispatchEvent(new Event('change', { bubbles: true }));
+                                                $(select).trigger('change');
+                                            }
+                                            closeActiveSelectDropdown();
+                                        });
+
+                                        renderedButtons.push({ btn: item, origIdx: origIdx, disabled: opt.disabled });
+                                        listEl.appendChild(item);
+                                    });
+
+                                    if (renderedButtons.length === 0) {
+                                        var empty = document.createElement('div');
+                                        empty.className = 'lm-select-empty';
+                                        empty.textContent = 'No results';
+                                        listEl.appendChild(empty);
+                                    } else {
+                                        var selRenderIdx = 0;
+                                        renderedButtons.forEach(function (entry, k) {
+                                            if (entry.origIdx === select.selectedIndex) selRenderIdx = k;
+                                        });
+                                        setHighlighted(q ? 0 : selRenderIdx);
+                                    }
+                                }
+
+                                renderOptions('');
+
+                                var searchInput = null;
+                                if (searchable) {
+                                    var sRow = document.createElement('div');
+                                    sRow.className = 'lm-select-search-row';
+                                    sRow.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+                                    searchInput = document.createElement('input');
+                                    searchInput.type = 'text';
+                                    searchInput.className = 'lm-select-search-input';
+                                    searchInput.placeholder = 'Search…';
+                                    searchInput.setAttribute('aria-label', 'Search options');
+                                    searchInput.addEventListener('input', function () {
+                                        renderOptions(searchInput.value);
+                                        positionSelectMenu(trigger, menu, listEl, searchable);
+                                    });
+                                    sRow.appendChild(searchInput);
+                                    menu.appendChild(sRow);
+                                }
+
+                                menu.addEventListener('keydown', function (ke) {
+                                    if (ke.key === 'ArrowDown' && renderedButtons.length) {
+                                        ke.preventDefault();
+                                        var next = (highlightedIdx + 1) % renderedButtons.length;
+                                        setHighlighted(next);
+                                        renderedButtons[next].btn.scrollIntoView({ block: 'nearest' });
+                                    } else if (ke.key === 'ArrowUp' && renderedButtons.length) {
+                                        ke.preventDefault();
+                                        var prev = (highlightedIdx - 1 + renderedButtons.length) % renderedButtons.length;
+                                        setHighlighted(prev);
+                                        renderedButtons[prev].btn.scrollIntoView({ block: 'nearest' });
+                                    } else if (ke.key === 'Enter' && renderedButtons[highlightedIdx]) {
+                                        ke.preventDefault();
+                                        renderedButtons[highlightedIdx].btn.click();
+                                    }
+                                });
+
+                                document.body.appendChild(menu);
+                                positionSelectMenu(trigger, menu, listEl, searchable);
+                                trigger.classList.add('is-open');
+                                trigger.setAttribute('aria-expanded', 'true');
+                                activeSelectDropdown = { trigger: trigger, menu: menu, listEl: listEl, searchable: searchable };
+
+                                var selectedEl = listEl.querySelector('.is-selected');
+                                if (selectedEl && selectedEl.scrollIntoView) {
+                                    selectedEl.scrollIntoView({ block: 'nearest' });
+                                }
+                                if (searchInput) {
+                                    searchInput.focus({ preventScroll: true });
+                                }
+                            });
+                        });
+                    }
+
+                    document.addEventListener('pointerdown', function (e) {
+                        if (!activeSelectDropdown) return;
+                        if (!activeSelectDropdown.trigger.contains(e.target) && !activeSelectDropdown.menu.contains(e.target)) {
+                            closeActiveSelectDropdown();
+                        }
+                    }, true);
+
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape' && activeSelectDropdown) {
+                            closeActiveSelectDropdown();
+                        }
+                    });
+
+                    window.addEventListener('resize', function () {
+                        if (activeSelectDropdown) {
+                            positionSelectMenu(activeSelectDropdown.trigger, activeSelectDropdown.menu, activeSelectDropdown.listEl, activeSelectDropdown.searchable);
+                        }
+                    });
+
+                    window.addEventListener('scroll', function (e) {
+                        if (!activeSelectDropdown) return;
+                        if (activeSelectDropdown.menu.contains(e.target)) return;
+                        positionSelectMenu(activeSelectDropdown.trigger, activeSelectDropdown.menu, activeSelectDropdown.listEl, activeSelectDropdown.searchable);
+                    }, true);
+
+                    /* ----------------------------------------------------------
+                     * 5. Page Segmented Button & Tab Gliders
+                     * ---------------------------------------------------------- */
+                    function computeTabSig(tabList, listIdx) {
+                        var links = Array.prototype.slice.call(tabList.querySelectorAll('li > a'));
+                        return 'lm:tab-glide:' + listIdx + ':' + links.map(function (a) {
+                            return (a.textContent || '').trim();
+                        }).join('|');
+                    }
+
+                    function upgradePageGliders(scopeEl) {
+                        var root = scopeEl || document;
+
+                        root.querySelectorAll('.btn-group[data-toggle="buttons"]').forEach(function (group) {
+                            if (group.querySelector('.lm-segmented-glider')) return;
+                            var glider = document.createElement('span');
+                            glider.className = 'lm-segmented-glider';
+                            glider.setAttribute('aria-hidden', 'true');
+                            group.insertBefore(glider, group.firstChild);
+                            group.classList.add('has-lm-glider');
+
+                            function syncSegmented(animate) {
+                                var active = group.querySelector('.btn.active');
+                                if (!active || active.offsetWidth === 0) {
+                                    glider.style.opacity = '0';
+                                    return;
+                                }
+                                glider.style.transition = (animate && !reduceMotion)
+                                    ? 'transform 360ms ' + GLIDE_EASE + ', width 360ms ' + GLIDE_EASE + ', height 220ms ease, opacity 150ms ease'
+                                    : 'none';
+                                glider.style.opacity = '1';
+                                glider.style.width = active.offsetWidth + 'px';
+                                glider.style.height = active.offsetHeight + 'px';
+                                glider.style.transform = 'translate3d(' + active.offsetLeft + 'px, ' + active.offsetTop + 'px, 0)';
+                            }
+
+                            syncSegmented(false);
+
+                            group.addEventListener('click', function (e) {
+                                var targetBtn = e.target.closest ? e.target.closest('.btn') : null;
+                                if (!targetBtn || !group.contains(targetBtn)) return;
+                                requestAnimationFrame(function () { syncSegmented(true); });
+                            });
+
+                            if (window.ResizeObserver) {
+                                new ResizeObserver(function () { syncSegmented(false); }).observe(group);
+                            }
+                        });
+
+                        root.querySelectorAll('.nav-tabs-custom > .nav-tabs').forEach(function (tabList, listIdx) {
+                            if (tabList.querySelector('.lm-tab-glider')) return;
+                            var sig = computeTabSig(tabList, listIdx);
+
+                            var glider = document.createElement('span');
+                            glider.className = 'lm-tab-glider';
+                            glider.setAttribute('aria-hidden', 'true');
+                            tabList.insertBefore(glider, tabList.firstChild);
+                            tabList.classList.add('has-lm-glider');
+
+                            function moveTabGlider(li, animate) {
+                                var anchor = li ? li.querySelector('a') : null;
+                                if (!li || !anchor || li.offsetWidth === 0) {
+                                    glider.style.opacity = '0';
+                                    return;
+                                }
+                                glider.classList.toggle('is-danger', li.classList.contains('tab-danger'));
+                                glider.style.transition = (animate && !reduceMotion)
+                                    ? 'transform 380ms ' + GLIDE_EASE + ', width 380ms ' + GLIDE_EASE + ', background-color 200ms ease, border-color 200ms ease, opacity 150ms ease'
+                                    : 'none';
+                                glider.style.opacity = '1';
+                                glider.style.width = li.offsetWidth + 'px';
+                                glider.style.height = li.offsetHeight + 'px';
+                                glider.style.transform = 'translate3d(' + li.offsetLeft + 'px, ' + li.offsetTop + 'px, 0)';
+                            }
+
+                            var currentActive = tabList.querySelector('li.active');
+                            var animatedFromPrev = false;
+                            try {
+                                var rawPrev = window.sessionStorage.getItem(sig);
+                                if (rawPrev && currentActive && !reduceMotion) {
+                                    var prev = JSON.parse(rawPrev);
+                                    window.sessionStorage.removeItem(sig);
+                                    if (prev && (Date.now() - prev.ts) < 2500 && Math.abs(prev.left - currentActive.offsetLeft) > 2) {
+                                        glider.style.transition = 'none';
+                                        glider.style.opacity = '1';
+                                        glider.style.width = prev.width + 'px';
+                                        glider.style.height = prev.height + 'px';
+                                        glider.style.transform = 'translate3d(' + prev.left + 'px, ' + prev.top + 'px, 0)';
+                                        void glider.offsetWidth;
+                                        moveTabGlider(currentActive, true);
+                                        animatedFromPrev = true;
+                                    }
+                                }
+                            } catch (err) {}
+
+                            if (!animatedFromPrev) {
+                                moveTabGlider(currentActive, false);
+                            }
+
+                            $(tabList).on('shown.bs.tab', 'a[data-toggle="tab"]', function (e) {
+                                var li = e.target && e.target.parentNode;
+                                if (li) moveTabGlider(li, true);
+                            });
+
+                            if (window.ResizeObserver) {
+                                new ResizeObserver(function () {
+                                    moveTabGlider(tabList.querySelector('li.active'), false);
+                                }).observe(tabList);
+                            }
+                        });
+                    }
+
+                    /* ----------------------------------------------------------
+                     * 6. Shared-Element FLIP Avatar Zoom Lightbox
+                     * ---------------------------------------------------------- */
+                    (function initAvatarLightbox() {
+                        var activeBox = null;
+
+                        function computeDelta(sourceEl, targetSize) {
+                            if (!sourceEl) return { dx: 0, dy: 0, scale: 0.84, valid: false };
+                            var rect = sourceEl.getBoundingClientRect();
+                            if (rect.width <= 0 || rect.height <= 0) return { dx: 0, dy: 0, scale: 0.84, valid: false };
+                            var cx = window.innerWidth / 2;
+                            var cy = window.innerHeight / 2;
+                            return {
+                                dx: (rect.left + rect.width / 2) - cx,
+                                dy: (rect.top + rect.height / 2) - cy,
+                                scale: Math.max(0.08, rect.width / targetSize),
+                                valid: true
+                            };
                         }
 
+                        function closeAvatarZoom() {
+                            if (!activeBox) return;
+                            var closing = activeBox;
+                            activeBox = null;
+
+                            var sizeNow = Math.min(264, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.68));
+                            var delta = computeDelta(closing.sourceEl, sizeNow);
+                            closing.overlay.classList.remove('is-visible');
+                            closing.stage.style.transition = 'transform 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease';
+                            closing.stage.style.opacity = delta.valid ? '0.35' : '0';
+                            closing.stage.style.transform = delta.valid
+                                ? 'translate3d(' + delta.dx + 'px, ' + delta.dy + 'px, 0) scale(' + delta.scale + ')'
+                                : 'translate3d(0, 8px, 0) scale(0.86)';
+
+                            _rawSetTimeout(function () {
+                                if (closing.overlay.parentNode) {
+                                    closing.overlay.parentNode.removeChild(closing.overlay);
+                                }
+                            }, 245);
+                        }
+
+                        function openAvatarZoom(sourceEl, src, captionText) {
+                            if (!src) return;
+                            closeAvatarZoom();
+
+                            var sizeNow = Math.min(264, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.68));
+                            var delta = computeDelta(sourceEl, sizeNow);
+
+                            var overlay = document.createElement('div');
+                            overlay.className = 'lm-avatar-lightbox';
+
+                            var closeBtn = document.createElement('button');
+                            closeBtn.type = 'button';
+                            closeBtn.className = 'lm-avatar-lightbox-close';
+                            closeBtn.setAttribute('aria-label', 'Close avatar preview');
+                            closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+                            var stage = document.createElement('div');
+                            stage.className = 'lm-avatar-lightbox-stage';
+                            stage.style.width = sizeNow + 'px';
+                            stage.style.height = sizeNow + 'px';
+                            stage.style.opacity = '0.85';
+                            stage.style.transition = 'none';
+                            stage.style.transform = 'translate3d(' + delta.dx + 'px, ' + delta.dy + 'px, 0) scale(' + delta.scale + ')';
+
+                            var img = document.createElement('img');
+                            img.src = src;
+                            img.alt = captionText || 'Avatar';
+                            stage.appendChild(img);
+
+                            overlay.appendChild(closeBtn);
+                            overlay.appendChild(stage);
+
+                            if (captionText) {
+                                var cap = document.createElement('div');
+                                cap.className = 'lm-avatar-lightbox-caption';
+                                cap.textContent = captionText;
+                                overlay.appendChild(cap);
+                            }
+
+                            stage.addEventListener('click', function (ev) { ev.stopPropagation(); });
+                            closeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); closeAvatarZoom(); });
+                            overlay.addEventListener('click', function (ev) { ev.stopPropagation(); closeAvatarZoom(); });
+
+                            document.body.appendChild(overlay);
+                            activeBox = { overlay: overlay, stage: stage, sourceEl: sourceEl };
+
+                            requestAnimationFrame(function () {
+                                requestAnimationFrame(function () {
+                                    overlay.classList.add('is-visible');
+                                    stage.style.transition = 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease';
+                                    stage.style.opacity = '1';
+                                    stage.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                                });
+                            });
+                        }
+
+                        window.lmOpenAvatarZoom = openAvatarZoom;
+
+                        document.addEventListener('click', function (e) {
+                            if (!e.target || !e.target.closest) return;
+
+                            var explicitBtn = e.target.closest('[data-avatar-zoom-target]');
+                            if (explicitBtn) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                var targetSel = explicitBtn.getAttribute('data-avatar-zoom-target');
+                                var targetEl = targetSel ? document.querySelector(targetSel) : null;
+                                var targetImg = targetEl ? (targetEl.tagName === 'IMG' ? targetEl : targetEl.querySelector('img')) : null;
+                                if (targetImg) openAvatarZoom(targetEl, targetImg.src, targetImg.alt || '');
+                                return;
+                            }
+
+                            if (e.target.closest('#lmProfileTrigger') || e.target.closest('.select2-container') || e.target.closest('.select2-dropdown')) {
+                                return;
+                            }
+
+                            var avatarFrame = e.target.closest('.lm-dropdown-avatar, .lm-sidebar-avatar-frame, .lm-identity-avatar, .lm-avatar-row-img');
+                            if (!avatarFrame) return;
+
+                            var imgEl = avatarFrame.tagName === 'IMG' ? avatarFrame : avatarFrame.querySelector('img');
+                            if (!imgEl || !imgEl.src) return;
+
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openAvatarZoom(avatarFrame, imgEl.src, imgEl.alt || '');
+                        }, true);
+
+                        window.addEventListener('keydown', function (e) {
+                            if (e.key === 'Escape' && activeBox) {
+                                e.preventDefault();
+                                e.stopImmediatePropagation();
+                                closeAvatarZoom();
+                            }
+                        }, true);
+                    })();
+
+                    /* ----------------------------------------------------------
+                     * 7. jQuery AJAX Progress Tracking
+                     * ---------------------------------------------------------- */
+                    $(document).on('ajaxSend', function (_event, xhr, settings) {
+                        var u = (settings && settings.url) ? String(settings.url) : '';
+                        if (u.indexOf('/auth/logout') === -1) {
+                            pageXhrs.add(xhr);
+                        }
+                        if (u.indexOf('/api/system') !== -1 || u.indexOf('/system-information') !== -1) return;
+                        lmProgress.start(false);
+                    });
+
+                    $(document).on('ajaxComplete', function (_event, xhr, settings) {
+                        pageXhrs.delete(xhr);
+                        var u = (settings && settings.url) ? String(settings.url) : '';
+                        if (u.indexOf('/api/system') !== -1 || u.indexOf('/system-information') !== -1 || u.indexOf('/auth/logout') !== -1) return;
+                        lmProgress.done();
+                    });
+
+                    /* ----------------------------------------------------------
+                     * 8. Zero-Reload Admin SPA Router (history.pushState + fetch)
+                     * ---------------------------------------------------------- */
+                    var loadedVendorScripts = new Set();
+                    var controllerScriptCache = new Map();
+                    var activeNavAbort = null;
+
+                    document.querySelectorAll('script[src]').forEach(function (s) {
+                        try {
+                            loadedVendorScripts.add(new URL(s.src, window.location.origin).pathname);
+                        } catch (e) {}
+                    });
+
+                    function hydrateCurrentPage() {
+                        var container = document.getElementById('lmPageContainer');
+                        $('[data-toggle="tooltip"]').tooltip();
+                        _rawSetTimeout(function () {
+                            upgradePageSelects(container);
+                            upgradePageGliders(container);
+                        }, 0);
+                    }
+
+                    function teardownCurrentPage() {
+                        pageTimeouts.forEach(function (id) { _rawClearTimeout(id); });
+                        pageTimeouts.clear();
+                        pageIntervals.forEach(function (id) { _rawClearInterval(id); });
+                        pageIntervals.clear();
+                        pageXhrs.forEach(function (xhr) {
+                            try { if (xhr && xhr.readyState !== 4) xhr.abort(); } catch (e) {}
+                        });
+                        pageXhrs.clear();
+
+                        closeActiveSelectDropdown();
+                        $('.tooltip').remove();
+                        $('.select2-container--open').each(function () {
+                            try { $(this).prev('select').select2('close'); } catch (e) {}
+                        });
+                        $('.modal-backdrop').remove();
+                        document.body.classList.remove('modal-open');
+                        document.body.style.paddingRight = '';
+                    }
+
+                    function loadExternalScriptOnce(srcUrl) {
+                        return new Promise(function (resolve) {
+                            var pathname = '';
+                            try { pathname = new URL(srcUrl, window.location.origin).pathname; } catch (e) {}
+
+                            // Page controller scripts under /js/admin/ (e.g. new-server.js, transfer.js) run in isolated function scope
+                            if (pathname.indexOf('/js/admin/') !== -1 && pathname.indexOf('functions.js') === -1) {
+                                if (controllerScriptCache.has(srcUrl)) {
+                                    try { (new Function(controllerScriptCache.get(srcUrl)))(); } catch (err) { console.error(err); }
+                                    resolve();
+                                    return;
+                                }
+                                fetch(srcUrl, { credentials: 'same-origin' })
+                                    .then(function (r) { return r.text(); })
+                                    .then(function (code) {
+                                        controllerScriptCache.set(srcUrl, code);
+                                        try { (new Function(code))(); } catch (err) { console.error(err); }
+                                        resolve();
+                                    })
+                                    .catch(function () { resolve(); });
+                                return;
+                            }
+
+                            if (pathname && loadedVendorScripts.has(pathname)) {
+                                resolve();
+                                return;
+                            }
+
+                            var s = document.createElement('script');
+                            s.src = srcUrl;
+                            s.onload = function () {
+                                if (pathname) loadedVendorScripts.add(pathname);
+                                resolve();
+                            };
+                            s.onerror = function () { resolve(); };
+                            document.body.appendChild(s);
+                        });
+                    }
+
+                    function runPageScriptsFromDoc(doc) {
+                        // 1. Update dynamic <head> stylesheets (e.g. fontawesome animation)
+                        doc.querySelectorAll('head link[rel="stylesheet"]').forEach(function (lnk) {
+                            var href = lnk.getAttribute('href');
+                            if (!href) return;
+                            if (!document.querySelector('head link[href="' + href.replace(/"/g, '\\"') + '"]')) {
+                                var clone = document.createElement('link');
+                                clone.rel = 'stylesheet';
+                                clone.href = href;
+                                document.head.appendChild(clone);
+                            }
+                        });
+
+                        // 2. Execute window.Pterodactyl data binder inside #lmHeadData
+                        var newHeadData = doc.getElementById('lmHeadData');
+                        if (newHeadData) {
+                            newHeadData.querySelectorAll('script').forEach(function (sc) {
+                                if (!sc.src && sc.textContent) {
+                                    try { (new Function(sc.textContent))(); } catch (err) { console.error(err); }
+                                }
+                            });
+                        }
+
+                        // 3. Collect child @section('footer-scripts') after #lmPageScriptsMarker
+                        var marker = doc.getElementById('lmPageScriptsMarker');
+                        var scriptsToRun = [];
+                        if (marker) {
+                            var node = marker.nextElementSibling;
+                            while (node) {
+                                if (node.tagName === 'SCRIPT') scriptsToRun.push(node);
+                                node = node.nextElementSibling;
+                            }
+                        }
+
+                        return scriptsToRun.reduce(function (chain, sc) {
+                            return chain.then(function () {
+                                var src = sc.getAttribute('src');
+                                if (src) {
+                                    return loadExternalScriptOnce(src);
+                                }
+                                var code = sc.textContent || '';
+                                if (code.trim()) {
+                                    try {
+                                        (new Function(code))();
+                                    } catch (err) {
+                                        console.error(err);
+                                    }
+                                }
+                                return Promise.resolve();
+                            });
+                        }, Promise.resolve());
+                    }
+
+                    function isAdminUrl(urlObj) {
+                        return urlObj.origin === window.location.origin &&
+                            (urlObj.pathname === '/admin' || urlObj.pathname.indexOf('/admin/') === 0) &&
+                            urlObj.pathname.indexOf('/export') === -1;
+                    }
+
+                    function snapshotCurrentTabPositions(container) {
+                        if (!container) return;
+                        container.querySelectorAll('.nav-tabs-custom > .nav-tabs').forEach(function (tabList, idx) {
+                            var activeLi = tabList.querySelector('li.active');
+                            if (!activeLi || activeLi.offsetWidth === 0) return;
+                            var sig = computeTabSig(tabList, idx);
+                            try {
+                                window.sessionStorage.setItem(sig, JSON.stringify({
+                                    left: activeLi.offsetLeft,
+                                    top: activeLi.offsetTop,
+                                    width: activeLi.offsetWidth,
+                                    height: activeLi.offsetHeight,
+                                    ts: Date.now()
+                                }));
+                            } catch (e) {}
+                        });
+                    }
+
+                    function syncShellFromDoc(doc) {
+                        if (doc.title) document.title = doc.title;
+
+                        var newToken = doc.querySelector('meta[name="_token"]');
+                        var curToken = document.querySelector('meta[name="_token"]');
+                        if (newToken && curToken) {
+                            curToken.setAttribute('content', newToken.getAttribute('content') || '');
+                        }
+
+                        var newBrand = doc.querySelector('.lm-topbar-brand');
+                        if (newBrand) {
+                            var brandTxt = newBrand.textContent || '';
+                            document.querySelectorAll('.lm-topbar-brand, .lm-sidebar-brandlink').forEach(function (el) {
+                                el.textContent = brandTxt;
+                            });
+                        }
+
+                        var newAvatarImg = doc.querySelector('#lmProfileTrigger img');
+                        if (newAvatarImg && newAvatarImg.getAttribute('src')) {
+                            var freshSrc = newAvatarImg.getAttribute('src');
+                            document.querySelectorAll('#lmProfileTrigger img, #lmProfileMenu .lm-dropdown-avatar img, .lm-sidebar-avatar-frame img').forEach(function (img) {
+                                img.setAttribute('src', freshSrc);
+                            });
+                        }
+
+                        if (sidebarNav) {
+                            var docSidebar = doc.getElementById('lmAdminSidebar');
+                            if (docSidebar && sidebar) {
+                                var prevAuthTheme = sidebar.getAttribute('data-auth-theme');
+                                var nextAuthTheme = docSidebar.getAttribute('data-auth-theme');
+                                var prevAuthSb = sidebar.getAttribute('data-auth-sidebar');
+                                var nextAuthSb = docSidebar.getAttribute('data-auth-sidebar');
+
+                                if (nextAuthSb && nextAuthSb !== prevAuthSb) {
+                                    sidebar.setAttribute('data-auth-sidebar', nextAuthSb);
+                                    document.documentElement.setAttribute('data-luminol-sidebar', nextAuthSb === 'simple' ? 'simple' : 'default');
+                                    try {
+                                        var rawP = window.localStorage.getItem('luminol:preferences:v1');
+                                        var pObj = rawP ? JSON.parse(rawP) : {};
+                                        pObj.sidebarStyle = nextAuthSb;
+                                        window.localStorage.setItem('luminol:preferences:v1', JSON.stringify(pObj));
+                                    } catch (e) {}
+                                }
+                                if (nextAuthTheme && nextAuthTheme !== prevAuthTheme) {
+                                    sidebar.setAttribute('data-auth-theme', nextAuthTheme);
+                                    var resolvedM = nextAuthTheme === 'oled' ? 'oled' : (nextAuthTheme === 'light' ? 'light' : (nextAuthTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+                                    document.documentElement.setAttribute('data-luminol-mode', resolvedM);
+                                    document.documentElement.style.colorScheme = resolvedM === 'light' ? 'light' : 'dark';
+                                    try {
+                                        var rawT = window.localStorage.getItem('luminol:preferences:v1');
+                                        var tObj = rawT ? JSON.parse(rawT) : {};
+                                        tObj.theme = nextAuthTheme;
+                                        window.localStorage.setItem('luminol:preferences:v1', JSON.stringify(tObj));
+                                    } catch (e) {}
+                                }
+
+                                var docActive = docSidebar.querySelector('.lm-nav-item.active');
+                                var prefix = docActive ? docActive.getAttribute('data-route-prefix') : null;
+                                var matched = null;
+                                sidebarNav.querySelectorAll('a.lm-nav-item').forEach(function (item) {
+                                    var isMatch = prefix && item.getAttribute('data-route-prefix') === prefix;
+                                    item.classList.toggle('active', Boolean(isMatch));
+                                    if (isMatch) matched = item;
+                                });
+                                moveSidebarGlider(matched, true);
+                            }
+                        }
+                    }
+
+                    function spaNavigate(targetUrl, opts) {
+                        opts = opts || {};
+                        var method = (opts.method || 'GET').toUpperCase();
+
+                        if (activeNavAbort) {
+                            activeNavAbort.abort();
+                            activeNavAbort = null;
+                        }
+                        var abortCtrl = window.AbortController ? new AbortController() : null;
+                        activeNavAbort = abortCtrl;
+
+                        setSidebarOpen(false);
+                        setProfileOpen(false);
+                        lmProgress.start(method === 'GET');
+
+                        var fetchOpts = {
+                            method: method,
+                            credentials: 'same-origin',
+                            redirect: 'follow',
+                            headers: { 'X-Luminol-Spa': '1' }
+                        };
+                        if (opts.body) fetchOpts.body = opts.body;
+                        if (abortCtrl) fetchOpts.signal = abortCtrl.signal;
+
+                        return fetch(targetUrl, fetchOpts)
+                            .then(function (res) {
+                                var ct = (res.headers.get('content-type') || '').toLowerCase();
+                                var finalUrlObj;
+                                try { finalUrlObj = new URL(res.url || targetUrl, window.location.origin); } catch (e) {}
+
+                                if (!finalUrlObj || !isAdminUrl(finalUrlObj) || ct.indexOf('text/html') === -1) {
+                                    window.location.href = res.url || targetUrl;
+                                    return null;
+                                }
+
+                                return res.text().then(function (html) {
+                                    return { html: html, finalUrl: finalUrlObj.href, pathnameChanged: finalUrlObj.pathname !== window.location.pathname };
+                                });
+                            })
+                            .then(function (payload) {
+                                if (!payload) return;
+                                activeNavAbort = null;
+
+                                var parser = new DOMParser();
+                                var doc = parser.parseFromString(payload.html, 'text/html');
+                                var newPageContainer = doc.getElementById('lmPageContainer');
+                                var curPageContainer = document.getElementById('lmPageContainer');
+
+                                if (!newPageContainer || !curPageContainer) {
+                                    window.location.href = payload.finalUrl;
+                                    return;
+                                }
+
+                                var hadTabs = Boolean(curPageContainer.querySelector('.nav-tabs-custom > .nav-tabs'));
+                                var hasTabs = Boolean(newPageContainer.querySelector('.nav-tabs-custom > .nav-tabs'));
+                                snapshotCurrentTabPositions(curPageContainer);
+
+                                teardownCurrentPage();
+                                syncShellFromDoc(doc);
+
+                                curPageContainer.innerHTML = newPageContainer.innerHTML;
+                                curPageContainer.style.animation = 'none';
+                                void curPageContainer.offsetWidth;
+                                curPageContainer.style.animation = '';
+
+                                if (!opts.popstate) {
+                                    if (payload.finalUrl === window.location.href) {
+                                        window.history.replaceState({ lmSpa: true }, '', payload.finalUrl);
+                                    } else {
+                                        window.history.pushState({ lmSpa: true }, '', payload.finalUrl);
+                                    }
+                                }
+
+                                if (method === 'GET' && payload.pathnameChanged && !(hadTabs && hasTabs)) {
+                                    window.scrollTo(0, 0);
+                                }
+
+                                return runPageScriptsFromDoc(doc).then(function () {
+                                    hydrateCurrentPage();
+                                    lmProgress.done();
+                                });
+                            })
+                            .catch(function (err) {
+                                if (err && err.name === 'AbortError') return;
+                                lmProgress.done();
+                                if (method === 'GET') {
+                                    window.location.href = targetUrl;
+                                }
+                            });
+                    }
+
+                    window.history.replaceState({ lmSpa: true }, '', window.location.href);
+
+                    window.addEventListener('popstate', function () {
+                        var dest;
+                        try { dest = new URL(window.location.href); } catch (e) { return; }
+                        if (isAdminUrl(dest)) {
+                            spaNavigate(dest.href, { popstate: true });
+                        }
+                    });
+
+                    // Intercept Admin <a> clicks for instant SPA swap
+                    document.addEventListener('click', function (e) {
+                        var submitTrigger = e.target && e.target.closest ? e.target.closest('button[type="submit"], input[type="submit"]') : null;
+                        if (submitTrigger) lastClickedSubmitBtn = submitTrigger;
+
                         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                        var link = e.target.closest ? e.target.closest('a[href]') : null;
+                        var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
                         if (!link) return;
 
                         var rawHref = link.getAttribute('href') || '';
@@ -542,6 +1499,7 @@
                             rawHref.indexOf('mailto:') === 0 ||
                             rawHref.indexOf('tel:') === 0 ||
                             link.hasAttribute('download') ||
+                            link.hasAttribute('data-no-spa') ||
                             (link.target && link.target !== '_self') ||
                             link.hasAttribute('data-toggle') ||
                             link.hasAttribute('data-dismiss') ||
@@ -551,32 +1509,55 @@
                         }
 
                         var dest;
-                        try {
-                            dest = new URL(link.href, window.location.origin);
-                        } catch (err) {
-                            return;
-                        }
-
+                        try { dest = new URL(link.href, window.location.origin); } catch (err) { return; }
                         if (dest.origin !== window.location.origin) return;
                         if (dest.pathname === window.location.pathname && dest.search === window.location.search && dest.hash) return;
 
-                        if (link.classList.contains('lm-nav-item') && sidebar) {
-                            sidebar.querySelectorAll('.lm-nav-item.active').forEach(function (el) {
+                        // Leaving /admin (e.g. Client Panel or /account) -> normal navigation with progress bar
+                        if (!isAdminUrl(dest)) {
+                            setSidebarOpen(false);
+                            setProfileOpen(false);
+                            lmProgress.start(true);
+                            return;
+                        }
+
+                        e.preventDefault();
+
+                        if (link.classList.contains('lm-nav-item') && sidebarNav) {
+                            sidebarNav.querySelectorAll('.lm-nav-item.active').forEach(function (el) {
                                 el.classList.remove('active');
                             });
                             link.classList.add('active');
+                            moveSidebarGlider(link, true);
                         }
 
-                        setSidebarOpen(false);
-                        setProfileOpen(false);
-                        lmProgress.start(true);
+                        var tabLi = link.closest ? link.closest('.nav-tabs-custom > .nav-tabs > li') : null;
+                        if (tabLi && tabLi.parentNode) {
+                            var tabList = tabLi.parentNode;
+                            snapshotCurrentTabPositions(document.getElementById('lmPageContainer'));
+                            var prevTab = tabList.querySelector('li.active');
+                            if (prevTab && prevTab !== tabLi) {
+                                prevTab.classList.remove('active');
+                                tabLi.classList.add('active');
+                                var tabGlider = tabList.querySelector('.lm-tab-glider');
+                                if (tabGlider) {
+                                    tabGlider.classList.toggle('is-danger', tabLi.classList.contains('tab-danger'));
+                                    tabGlider.style.transition = !reduceMotion ? 'transform 380ms ' + GLIDE_EASE + ', width 380ms ' + GLIDE_EASE : 'none';
+                                    tabGlider.style.width = tabLi.offsetWidth + 'px';
+                                    tabGlider.style.height = tabLi.offsetHeight + 'px';
+                                    tabGlider.style.transform = 'translate3d(' + tabLi.offsetLeft + 'px, ' + tabLi.offsetTop + 'px, 0)';
+                                }
+                            }
+                        }
+
+                        spaNavigate(dest.href, { method: 'GET' });
                     });
 
-                    // Form submit loading bar + button spinner + animated confirm dialog
+                    // Intercept Admin <form> submissions (GET filters & POST/PATCH/DELETE actions)
                     document.addEventListener('submit', function (e) {
                         if (e.defaultPrevented) return;
                         var form = e.target;
-                        if (!form || form.tagName !== 'FORM') return;
+                        if (!form || form.tagName !== 'FORM' || form.hasAttribute('data-no-spa')) return;
 
                         var confirmText = form.getAttribute('data-lm-confirm');
                         if (confirmText && form.getAttribute('data-lm-confirmed') !== '1') {
@@ -596,701 +1577,84 @@
                                 if (typeof form.requestSubmit === 'function') {
                                     form.requestSubmit(submitBtn || undefined);
                                 } else {
-                                    lmProgress.start(false);
-                                    form.submit();
+                                    submitFormSpa(form, submitBtn);
                                 }
                             });
                             return;
                         }
 
-                        if (form.getAttribute('data-lm-submitting') === '1') {
-                            e.preventDefault();
-                            return;
-                        }
+                        var actionUrl;
+                        try { actionUrl = new URL(form.action || window.location.href, window.location.origin); } catch (err) { return; }
+                        if (!isAdminUrl(actionUrl)) return;
+
+                        e.preventDefault();
+                        var submitter = e.submitter || lastClickedSubmitBtn || form.querySelector('button[type="submit"]');
+                        submitFormSpa(form, submitter);
+                    });
+
+                    function submitFormSpa(form, submitter) {
+                        if (form.getAttribute('data-lm-submitting') === '1') return;
                         form.setAttribute('data-lm-submitting', '1');
 
-                        var submitter = e.submitter || lastClickedSubmitBtn || form.querySelector('button[type="submit"]');
                         if (submitter && submitter.classList && submitter.classList.contains('btn')) {
                             submitter.classList.add('is-loading');
                         }
-                        lmProgress.start(false);
-                    });
 
-                    // Strip Bootstrap 3 stuck .focus class after pointer click on segmented buttons
-                    document.addEventListener('click', function (e) {
-                        var btn = e.target.closest ? e.target.closest('.btn') : null;
-                        if (btn) {
-                            setTimeout(function () {
-                                btn.classList.remove('focus');
-                                if (document.activeElement === btn && btn.blur) {
-                                    btn.blur();
-                                }
-                            }, 0);
+                        var method = (form.getAttribute('method') || 'GET').toUpperCase();
+                        var actionUrl = new URL(form.action || window.location.href, window.location.origin);
+
+                        if (method === 'GET') {
+                            var fdGet = new FormData(form);
+                            var params = new URLSearchParams();
+                            fdGet.forEach(function (val, key) {
+                                if (typeof val === 'string') params.append(key, val);
+                            });
+                            if (submitter && submitter.name) {
+                                params.set(submitter.name, submitter.value || '');
+                            }
+                            actionUrl.search = params.toString();
+                            spaNavigate(actionUrl.href, { method: 'GET' }).finally(function () {
+                                form.removeAttribute('data-lm-submitting');
+                                if (submitter && submitter.classList) submitter.classList.remove('is-loading');
+                            });
+                            return;
                         }
-                    });
 
-                    // Also handle programmatic form.submit() (e.g. avatar file picker onchange)
+                        var fd;
+                        try {
+                            fd = submitter ? new FormData(form, submitter) : new FormData(form);
+                        } catch (err) {
+                            fd = new FormData(form);
+                            if (submitter && submitter.name) {
+                                fd.append(submitter.name, submitter.value || '');
+                            }
+                        }
+
+                        spaNavigate(actionUrl.href, { method: 'POST', body: fd }).finally(function () {
+                            form.removeAttribute('data-lm-submitting');
+                            form.removeAttribute('data-lm-confirmed');
+                            if (submitter && submitter.classList) submitter.classList.remove('is-loading');
+                        });
+                    }
+
+                    // Intercept programmatic avatar file input change to upload via SPA instead of native form.submit()
                     document.addEventListener('change', function (e) {
                         var input = e.target;
                         if (input && input.id === 'adminAvatarFileInput' && input.files && input.files.length) {
-                            lmProgress.start(true);
+                            var form = document.getElementById('adminAvatarUploadForm');
+                            if (form) {
+                                e.stopImmediatePropagation();
+                                submitFormSpa(form, null);
+                            }
                         }
-                    });
-
-                    // jQuery AJAX progress bar (ignores background node health-check polling)
-                    $(document).on('ajaxSend', function (_event, _xhr, settings) {
-                        var u = (settings && settings.url) ? String(settings.url) : '';
-                        if (u.indexOf('/api/system') !== -1 || u.indexOf('/system-information') !== -1) return;
-                        lmProgress.start(false);
-                    });
-
-                    $(document).on('ajaxComplete', function (_event, _xhr, settings) {
-                        var u = (settings && settings.url) ? String(settings.url) : '';
-                        if (u.indexOf('/api/system') !== -1 || u.indexOf('/system-information') !== -1 || u.indexOf('/auth/logout') !== -1) return;
-                        lmProgress.done();
-                    });
+                    }, true);
 
                     $(function () {
-                        $('[data-toggle="tooltip"]').tooltip();
-
-                        // Upgrade standard <select class="form-control"> to LuminolSelect (Exact 1:1 with LuminolSelect.tsx)
-                        setTimeout(function initLuminolSelects() {
-                            var activeDropdown = null;
-
-                            function closeActiveDropdown() {
-                                if (!activeDropdown) return;
-                                var closing = activeDropdown;
-                                activeDropdown = null;
-                                closing.trigger.classList.remove('is-open');
-                                closing.trigger.setAttribute('aria-expanded', 'false');
-                                closing.menu.classList.add('is-closing');
-                                setTimeout(function () {
-                                    if (closing.menu.parentNode) {
-                                        closing.menu.parentNode.removeChild(closing.menu);
-                                    }
-                                }, 140);
-                            }
-
-                            function positionMenu(trigger, menu, listEl, searchable) {
-                                var rect = trigger.getBoundingClientRect();
-                                var vw = document.documentElement.clientWidth || window.innerWidth;
-                                var vh = window.innerHeight;
-                                var margin = 8;
-                                var viewportMaxW = Math.max(160, vw - margin * 2);
-                                var minW = Math.min(Math.max(Math.round(rect.width), 190), viewportMaxW);
-                                var maxW = Math.min(Math.max(Math.round(rect.width), 360), viewportMaxW);
-
-                                menu.style.minWidth = minW + 'px';
-                                menu.style.maxWidth = maxW + 'px';
-
-                                var measuredW = Math.min(menu.offsetWidth || minW, maxW);
-                                var left = Math.round(Math.min(Math.max(rect.left, margin), Math.max(margin, vw - measuredW - margin)));
-                                var chromeH = searchable ? 48 : 10;
-                                var desiredH = Math.min(264, (listEl ? listEl.scrollHeight : 180)) + chromeH;
-
-                                var spaceBelow = vh - rect.bottom - margin - 6;
-                                var spaceAbove = rect.top - margin - 6;
-                                var upward = spaceBelow < Math.min(220, desiredH) && spaceAbove > spaceBelow;
-                                var availH = upward ? spaceAbove : spaceBelow;
-                                var listMaxH = Math.round(Math.max(96, Math.min(264, availH - chromeH)));
-
-                                if (listEl) listEl.style.maxHeight = listMaxH + 'px';
-                                menu.classList.toggle('is-upward', upward);
-                                menu.style.left = left + 'px';
-                                if (upward) {
-                                    menu.style.top = 'auto';
-                                    menu.style.bottom = Math.round(Math.max(margin, vh - rect.top + 6)) + 'px';
-                                } else {
-                                    menu.style.bottom = 'auto';
-                                    menu.style.top = Math.round(Math.max(margin, rect.bottom + 6)) + 'px';
-                                }
-                            }
-
-                            document.querySelectorAll('select.form-control').forEach(function (select) {
-                                if (
-                                    select.multiple ||
-                                    select.classList.contains('select2-hidden-accessible') ||
-                                    select.hasAttribute('data-native-select') ||
-                                    select.getAttribute('data-lm-select') === '1'
-                                ) {
-                                    return;
-                                }
-
-                                select.setAttribute('data-lm-select', '1');
-                                select.style.display = 'none';
-
-                                var wrapper = document.createElement('div');
-                                wrapper.className = 'lm-select';
-
-                                var trigger = document.createElement('button');
-                                trigger.type = 'button';
-                                trigger.className = 'lm-select-trigger';
-                                trigger.setAttribute('aria-haspopup', 'listbox');
-                                trigger.setAttribute('aria-expanded', 'false');
-                                trigger.disabled = select.disabled;
-
-                                var labelSpan = document.createElement('span');
-                                labelSpan.className = 'lm-select-label';
-
-                                var chevronWrap = document.createElement('span');
-                                chevronWrap.className = 'lm-select-chevron';
-                                chevronWrap.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
-
-                                function syncLabel() {
-                                    var opt = select.options[select.selectedIndex];
-                                    labelSpan.textContent = opt ? opt.textContent : '';
-                                    trigger.disabled = select.disabled;
-                                }
-
-                                syncLabel();
-                                trigger.appendChild(labelSpan);
-                                trigger.appendChild(chevronWrap);
-                                wrapper.appendChild(trigger);
-                                select.parentNode.insertBefore(wrapper, select.nextSibling);
-
-                                $(select).on('change.lmSelect', syncLabel);
-
-                                trigger.addEventListener('click', function (e) {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    if (trigger.disabled) return;
-
-                                    if (activeDropdown && activeDropdown.trigger === trigger) {
-                                        closeActiveDropdown();
-                                        return;
-                                    }
-
-                                    closeActiveDropdown();
-
-                                    var searchable = select.options.length >= 7;
-                                    var menu = document.createElement('div');
-                                    menu.className = 'lm-select-menu';
-
-                                    var listEl = document.createElement('div');
-                                    listEl.className = 'lm-select-list';
-                                    listEl.setAttribute('role', 'listbox');
-                                    menu.appendChild(listEl);
-
-                                    var highlightedIdx = Math.max(0, select.selectedIndex);
-                                    var renderedButtons = [];
-
-                                    function setHighlighted(i) {
-                                        highlightedIdx = i;
-                                        renderedButtons.forEach(function (entry, k) {
-                                            entry.btn.classList.toggle('is-highlighted', k === i);
-                                        });
-                                    }
-
-                                    function renderOptions(queryStr) {
-                                        listEl.innerHTML = '';
-                                        renderedButtons = [];
-                                        var q = (queryStr || '').trim().toLowerCase();
-
-                                        Array.prototype.forEach.call(select.options, function (opt, origIdx) {
-                                            if (opt.disabled && opt.hidden) return;
-                                            var labelTxt = opt.textContent || '';
-                                            if (q && labelTxt.toLowerCase().indexOf(q) === -1) return;
-
-                                            var curRenderIdx = renderedButtons.length;
-                                            var isSel = origIdx === select.selectedIndex;
-                                            var item = document.createElement('button');
-                                            item.type = 'button';
-                                            item.className = 'lm-select-option' + (isSel ? ' is-selected' : '');
-                                            item.setAttribute('role', 'option');
-                                            item.setAttribute('aria-selected', isSel ? 'true' : 'false');
-                                            item.disabled = opt.disabled;
-
-                                            var txt = document.createElement('span');
-                                            txt.className = 'lm-select-option-text';
-                                            txt.textContent = labelTxt;
-
-                                            var checkSlot = document.createElement('span');
-                                            checkSlot.className = 'lm-select-check';
-                                            checkSlot.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-
-                                            item.appendChild(txt);
-                                            item.appendChild(checkSlot);
-
-                                            item.addEventListener('mouseenter', function () {
-                                                if (!opt.disabled) setHighlighted(curRenderIdx);
-                                            });
-
-                                            item.addEventListener('click', function (ev) {
-                                                ev.preventDefault();
-                                                ev.stopPropagation();
-                                                if (opt.disabled) return;
-                                                if (select.selectedIndex !== origIdx) {
-                                                    select.selectedIndex = origIdx;
-                                                    syncLabel();
-                                                    select.dispatchEvent(new Event('change', { bubbles: true }));
-                                                    $(select).trigger('change');
-                                                }
-                                                closeActiveDropdown();
-                                            });
-
-                                            renderedButtons.push({ btn: item, origIdx: origIdx, disabled: opt.disabled });
-                                            listEl.appendChild(item);
-                                        });
-
-                                        if (renderedButtons.length === 0) {
-                                            var empty = document.createElement('div');
-                                            empty.className = 'lm-select-empty';
-                                            empty.textContent = 'No results';
-                                            listEl.appendChild(empty);
-                                        } else {
-                                            var selRenderIdx = 0;
-                                            renderedButtons.forEach(function (entry, k) {
-                                                if (entry.origIdx === select.selectedIndex) selRenderIdx = k;
-                                            });
-                                            setHighlighted(q ? 0 : selRenderIdx);
-                                        }
-                                    }
-
-                                    renderOptions('');
-
-                                    var searchInput = null;
-                                    if (searchable) {
-                                        var sRow = document.createElement('div');
-                                        sRow.className = 'lm-select-search-row';
-                                        sRow.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
-                                        searchInput = document.createElement('input');
-                                        searchInput.type = 'text';
-                                        searchInput.className = 'lm-select-search-input';
-                                        searchInput.placeholder = 'Search…';
-                                        searchInput.setAttribute('aria-label', 'Search options');
-                                        searchInput.addEventListener('input', function () {
-                                            renderOptions(searchInput.value);
-                                            positionMenu(trigger, menu, listEl, searchable);
-                                        });
-                                        sRow.appendChild(searchInput);
-                                        menu.appendChild(sRow);
-                                    }
-
-                                    menu.addEventListener('keydown', function (ke) {
-                                        if (ke.key === 'ArrowDown' && renderedButtons.length) {
-                                            ke.preventDefault();
-                                            var next = (highlightedIdx + 1) % renderedButtons.length;
-                                            setHighlighted(next);
-                                            renderedButtons[next].btn.scrollIntoView({ block: 'nearest' });
-                                        } else if (ke.key === 'ArrowUp' && renderedButtons.length) {
-                                            ke.preventDefault();
-                                            var prev = (highlightedIdx - 1 + renderedButtons.length) % renderedButtons.length;
-                                            setHighlighted(prev);
-                                            renderedButtons[prev].btn.scrollIntoView({ block: 'nearest' });
-                                        } else if (ke.key === 'Enter' && renderedButtons[highlightedIdx]) {
-                                            ke.preventDefault();
-                                            renderedButtons[highlightedIdx].btn.click();
-                                        }
-                                    });
-
-                                    document.body.appendChild(menu);
-                                    positionMenu(trigger, menu, listEl, searchable);
-                                    trigger.classList.add('is-open');
-                                    trigger.setAttribute('aria-expanded', 'true');
-                                    activeDropdown = { trigger: trigger, menu: menu, listEl: listEl, searchable: searchable };
-
-                                    var selectedEl = listEl.querySelector('.is-selected');
-                                    if (selectedEl && selectedEl.scrollIntoView) {
-                                        selectedEl.scrollIntoView({ block: 'nearest' });
-                                    }
-                                    if (searchInput) {
-                                        searchInput.focus({ preventScroll: true });
-                                    }
-                                });
-                            });
-
-                            document.addEventListener('pointerdown', function (e) {
-                                if (!activeDropdown) return;
-                                if (!activeDropdown.trigger.contains(e.target) && !activeDropdown.menu.contains(e.target)) {
-                                    closeActiveDropdown();
-                                }
-                            }, true);
-
-                            document.addEventListener('keydown', function (e) {
-                                if (e.key === 'Escape' && activeDropdown) {
-                                    closeActiveDropdown();
-                                }
-                            });
-
-                            window.addEventListener('resize', function () {
-                                if (activeDropdown) positionMenu(activeDropdown.trigger, activeDropdown.menu, activeDropdown.listEl, activeDropdown.searchable);
-                            });
-
-                            window.addEventListener('scroll', function (e) {
-                                if (!activeDropdown) return;
-                                if (activeDropdown.menu.contains(e.target)) return;
-                                positionMenu(activeDropdown.trigger, activeDropdown.menu, activeDropdown.listEl, activeDropdown.searchable);
-                            }, true);
-                        }, 0);
-
-                        // Smooth Sliding Pill Gliders (Segmented Buttons, Nav Tabs & Sidebar — 1:1 AccountNavigation.tsx)
-                        (function initLuminolGliders() {
-                            var GLIDE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-                            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-                            // 1. Segmented button groups ([data-toggle="buttons"])
-                            document.querySelectorAll('.btn-group[data-toggle="buttons"]').forEach(function (group) {
-                                if (group.querySelector('.lm-segmented-glider')) return;
-                                var glider = document.createElement('span');
-                                glider.className = 'lm-segmented-glider';
-                                glider.setAttribute('aria-hidden', 'true');
-                                group.insertBefore(glider, group.firstChild);
-                                group.classList.add('has-lm-glider');
-
-                                function syncSegmented(animate) {
-                                    var active = group.querySelector('.btn.active');
-                                    if (!active || active.offsetWidth === 0) {
-                                        glider.style.opacity = '0';
-                                        return;
-                                    }
-                                    glider.style.transition = (animate && !reduceMotion)
-                                        ? 'transform 360ms ' + GLIDE_EASE + ', width 360ms ' + GLIDE_EASE + ', height 220ms ease, opacity 150ms ease'
-                                        : 'none';
-                                    glider.style.opacity = '1';
-                                    glider.style.width = active.offsetWidth + 'px';
-                                    glider.style.height = active.offsetHeight + 'px';
-                                    glider.style.transform = 'translate3d(' + active.offsetLeft + 'px, ' + active.offsetTop + 'px, 0)';
-                                }
-
-                                syncSegmented(false);
-
-                                group.addEventListener('click', function (e) {
-                                    var targetBtn = e.target.closest ? e.target.closest('.btn') : null;
-                                    if (!targetBtn || !group.contains(targetBtn)) return;
-                                    requestAnimationFrame(function () {
-                                        syncSegmented(true);
-                                    });
-                                });
-
-                                if (window.ResizeObserver) {
-                                    new ResizeObserver(function () { syncSegmented(false); }).observe(group);
-                                } else {
-                                    window.addEventListener('resize', function () { syncSegmented(false); });
-                                }
-                            });
-
-                            // 2. Horizontal Navigation Tabs (.nav-tabs-custom > .nav-tabs) with cross-page continuity
-                            document.querySelectorAll('.nav-tabs-custom > .nav-tabs').forEach(function (tabList, listIdx) {
-                                if (tabList.querySelector('.lm-tab-glider')) return;
-                                var links = Array.prototype.slice.call(tabList.querySelectorAll('li > a'));
-                                var sig = 'lm:tab-glide:' + listIdx + ':' + links.map(function (a) {
-                                    return (a.textContent || '').trim();
-                                }).join('|');
-
-                                var glider = document.createElement('span');
-                                glider.className = 'lm-tab-glider';
-                                glider.setAttribute('aria-hidden', 'true');
-                                tabList.insertBefore(glider, tabList.firstChild);
-                                tabList.classList.add('has-lm-glider');
-
-                                function moveTabGlider(li, animate) {
-                                    var anchor = li ? li.querySelector('a') : null;
-                                    if (!li || !anchor || li.offsetWidth === 0) {
-                                        glider.style.opacity = '0';
-                                        return;
-                                    }
-                                    glider.classList.toggle('is-danger', li.classList.contains('tab-danger'));
-                                    glider.style.transition = (animate && !reduceMotion)
-                                        ? 'transform 380ms ' + GLIDE_EASE + ', width 380ms ' + GLIDE_EASE + ', background-color 200ms ease, border-color 200ms ease, opacity 150ms ease'
-                                        : 'none';
-                                    glider.style.opacity = '1';
-                                    glider.style.width = li.offsetWidth + 'px';
-                                    glider.style.height = li.offsetHeight + 'px';
-                                    glider.style.transform = 'translate3d(' + li.offsetLeft + 'px, ' + li.offsetTop + 'px, 0)';
-                                }
-
-                                var currentActive = tabList.querySelector('li.active');
-                                var animatedFromPrev = false;
-                                try {
-                                    var rawPrev = window.sessionStorage.getItem(sig);
-                                    if (rawPrev && currentActive && !reduceMotion) {
-                                        var prev = JSON.parse(rawPrev);
-                                        window.sessionStorage.removeItem(sig);
-                                        if (prev && (Date.now() - prev.ts) < 2000 && Math.abs(prev.left - currentActive.offsetLeft) > 2) {
-                                            glider.style.transition = 'none';
-                                            glider.style.opacity = '1';
-                                            glider.style.width = prev.width + 'px';
-                                            glider.style.height = prev.height + 'px';
-                                            glider.style.transform = 'translate3d(' + prev.left + 'px, ' + prev.top + 'px, 0)';
-                                            void glider.offsetWidth;
-                                            moveTabGlider(currentActive, true);
-                                            animatedFromPrev = true;
-                                        }
-                                    }
-                                } catch (err) {}
-
-                                if (!animatedFromPrev) {
-                                    moveTabGlider(currentActive, false);
-                                }
-
-                                tabList.addEventListener('click', function (e) {
-                                    var a = e.target.closest ? e.target.closest('li > a') : null;
-                                    if (!a) return;
-                                    var targetLi = a.parentNode;
-                                    if (!targetLi || a.target === '_blank') return;
-
-                                    var prevActive = tabList.querySelector('li.active');
-                                    if (prevActive && prevActive !== targetLi) {
-                                        try {
-                                            window.sessionStorage.setItem(sig, JSON.stringify({
-                                                left: prevActive.offsetLeft,
-                                                top: prevActive.offsetTop,
-                                                width: prevActive.offsetWidth,
-                                                height: prevActive.offsetHeight,
-                                                ts: Date.now()
-                                            }));
-                                        } catch (err) {}
-                                        prevActive.classList.remove('active');
-                                        targetLi.classList.add('active');
-                                        moveTabGlider(targetLi, true);
-                                    }
-                                });
-
-                                $(tabList).on('shown.bs.tab', 'a[data-toggle="tab"]', function (e) {
-                                    var li = e.target && e.target.parentNode;
-                                    if (li) moveTabGlider(li, true);
-                                });
-
-                                if (window.ResizeObserver) {
-                                    new ResizeObserver(function () {
-                                        moveTabGlider(tabList.querySelector('li.active'), false);
-                                    }).observe(tabList);
-                                }
-                            });
-
-                            // 3. Sidebar Navigation (.lm-sidebar-nav) vertical sliding pill with cross-page continuity
-                            var sidebarNav = document.querySelector('.lm-sidebar-nav');
-                            if (sidebarNav && !sidebarNav.querySelector('.lm-sidebar-glider')) {
-                                var sbGlider = document.createElement('span');
-                                sbGlider.className = 'lm-sidebar-glider';
-                                sbGlider.setAttribute('aria-hidden', 'true');
-                                sidebarNav.insertBefore(sbGlider, sidebarNav.firstChild);
-                                sidebarNav.classList.add('has-lm-glider');
-
-                                function getNavRelOffset(item) {
-                                    var navRect = sidebarNav.getBoundingClientRect();
-                                    var itemRect = item.getBoundingClientRect();
-                                    return {
-                                        left: Math.round(itemRect.left - navRect.left),
-                                        top: Math.round(itemRect.top - navRect.top),
-                                        width: Math.round(itemRect.width),
-                                        height: Math.round(itemRect.height)
-                                    };
-                                }
-
-                                function moveSidebarGlider(item, animate) {
-                                    if (!item || item.offsetWidth === 0) {
-                                        sbGlider.style.opacity = '0';
-                                        return;
-                                    }
-                                    var pos = getNavRelOffset(item);
-                                    sbGlider.style.transition = (animate && !reduceMotion)
-                                        ? 'transform 340ms ' + GLIDE_EASE + ', width 240ms ' + GLIDE_EASE + ', height 240ms ' + GLIDE_EASE + ', opacity 150ms ease'
-                                        : 'none';
-                                    sbGlider.style.opacity = '1';
-                                    sbGlider.style.width = pos.width + 'px';
-                                    sbGlider.style.height = pos.height + 'px';
-                                    sbGlider.style.transform = 'translate3d(' + pos.left + 'px, ' + pos.top + 'px, 0)';
-                                }
-
-                                var activeNavItem = sidebarNav.querySelector('.lm-nav-item.active');
-                                var sbAnimated = false;
-                                try {
-                                    var rawSb = window.sessionStorage.getItem('lm:sidebar-glide');
-                                    if (rawSb && activeNavItem && activeNavItem.offsetWidth > 0 && !reduceMotion) {
-                                        var prevSb = JSON.parse(rawSb);
-                                        window.sessionStorage.removeItem('lm:sidebar-glide');
-                                        var curPos = getNavRelOffset(activeNavItem);
-                                        if (prevSb && (Date.now() - prevSb.ts) < 2000 && Math.abs(prevSb.top - curPos.top) > 2) {
-                                            sbGlider.style.transition = 'none';
-                                            sbGlider.style.opacity = '1';
-                                            sbGlider.style.width = curPos.width + 'px';
-                                            sbGlider.style.height = prevSb.height + 'px';
-                                            sbGlider.style.transform = 'translate3d(' + curPos.left + 'px, ' + prevSb.top + 'px, 0)';
-                                            void sbGlider.offsetWidth;
-                                            moveSidebarGlider(activeNavItem, true);
-                                            sbAnimated = true;
-                                        }
-                                    }
-                                } catch (err) {}
-
-                                if (!sbAnimated) {
-                                    moveSidebarGlider(activeNavItem, false);
-                                }
-
-                                sidebarNav.addEventListener('click', function (e) {
-                                    var item = e.target.closest ? e.target.closest('a.lm-nav-item') : null;
-                                    if (!item) return;
-                                    var prevItem = sidebarNav.querySelector('.lm-nav-item.active');
-                                    if (prevItem && prevItem.offsetWidth > 0) {
-                                        var p = getNavRelOffset(prevItem);
-                                        try {
-                                            window.sessionStorage.setItem('lm:sidebar-glide', JSON.stringify({
-                                                top: p.top,
-                                                height: p.height,
-                                                ts: Date.now()
-                                            }));
-                                        } catch (err) {}
-                                    }
-                                    moveSidebarGlider(item, true);
-                                }, true);
-
-                                if (window.ResizeObserver) {
-                                    new ResizeObserver(function () {
-                                        moveSidebarGlider(sidebarNav.querySelector('.lm-nav-item.active'), false);
-                                    }).observe(sidebarNav);
-                                }
-                            }
-                        })();
-
-                        // Shared-Element FLIP Avatar Zoom Lightbox (Dropdown, Sidebar, Tables & User Hero)
-                        (function initAvatarLightbox() {
-                            var activeBox = null;
-
-                            function computeDelta(sourceEl, targetSize) {
-                                if (!sourceEl) return { dx: 0, dy: 0, scale: 0.84, valid: false };
-                                var rect = sourceEl.getBoundingClientRect();
-                                if (rect.width <= 0 || rect.height <= 0) return { dx: 0, dy: 0, scale: 0.84, valid: false };
-                                var cx = window.innerWidth / 2;
-                                var cy = window.innerHeight / 2;
-                                return {
-                                    dx: (rect.left + rect.width / 2) - cx,
-                                    dy: (rect.top + rect.height / 2) - cy,
-                                    scale: Math.max(0.08, rect.width / targetSize),
-                                    valid: true
-                                };
-                            }
-
-                            function closeAvatarZoom() {
-                                if (!activeBox) return;
-                                var closing = activeBox;
-                                activeBox = null;
-
-                                var sizeNow = Math.min(264, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.68));
-                                var delta = computeDelta(closing.sourceEl, sizeNow);
-                                closing.overlay.classList.remove('is-visible');
-                                closing.stage.style.transition = 'transform 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease';
-                                closing.stage.style.opacity = delta.valid ? '0.35' : '0';
-                                closing.stage.style.transform = delta.valid
-                                    ? 'translate3d(' + delta.dx + 'px, ' + delta.dy + 'px, 0) scale(' + delta.scale + ')'
-                                    : 'translate3d(0, 8px, 0) scale(0.86)';
-
-                                setTimeout(function () {
-                                    if (closing.overlay.parentNode) {
-                                        closing.overlay.parentNode.removeChild(closing.overlay);
-                                    }
-                                }, 245);
-                            }
-
-                            function openAvatarZoom(sourceEl, src, captionText) {
-                                if (!src) return;
-                                closeAvatarZoom();
-
-                                var sizeNow = Math.min(264, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.68));
-                                var delta = computeDelta(sourceEl, sizeNow);
-
-                                var overlay = document.createElement('div');
-                                overlay.className = 'lm-avatar-lightbox';
-
-                                var closeBtn = document.createElement('button');
-                                closeBtn.type = 'button';
-                                closeBtn.className = 'lm-avatar-lightbox-close';
-                                closeBtn.setAttribute('aria-label', 'Close avatar preview');
-                                closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-
-                                var stage = document.createElement('div');
-                                stage.className = 'lm-avatar-lightbox-stage';
-                                stage.style.width = sizeNow + 'px';
-                                stage.style.height = sizeNow + 'px';
-                                stage.style.opacity = '0.85';
-                                stage.style.transition = 'none';
-                                stage.style.transform = 'translate3d(' + delta.dx + 'px, ' + delta.dy + 'px, 0) scale(' + delta.scale + ')';
-
-                                var img = document.createElement('img');
-                                img.src = src;
-                                img.alt = captionText || 'Avatar';
-                                stage.appendChild(img);
-
-                                overlay.appendChild(closeBtn);
-                                overlay.appendChild(stage);
-
-                                if (captionText) {
-                                    var cap = document.createElement('div');
-                                    cap.className = 'lm-avatar-lightbox-caption';
-                                    cap.textContent = captionText;
-                                    overlay.appendChild(cap);
-                                }
-
-                                stage.addEventListener('click', function (ev) {
-                                    ev.stopPropagation();
-                                });
-                                closeBtn.addEventListener('click', function (ev) {
-                                    ev.stopPropagation();
-                                    closeAvatarZoom();
-                                });
-                                overlay.addEventListener('click', function (ev) {
-                                    ev.stopPropagation();
-                                    closeAvatarZoom();
-                                });
-
-                                document.body.appendChild(overlay);
-                                activeBox = { overlay: overlay, stage: stage, sourceEl: sourceEl };
-
-                                requestAnimationFrame(function () {
-                                    requestAnimationFrame(function () {
-                                        overlay.classList.add('is-visible');
-                                        stage.style.transition = 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease';
-                                        stage.style.opacity = '1';
-                                        stage.style.transform = 'translate3d(0, 0, 0) scale(1)';
-                                    });
-                                });
-                            }
-
-                            window.lmOpenAvatarZoom = openAvatarZoom;
-
-                            document.addEventListener('click', function (e) {
-                                if (!e.target || !e.target.closest) return;
-
-                                var explicitBtn = e.target.closest('[data-avatar-zoom-target]');
-                                if (explicitBtn) {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    var targetSel = explicitBtn.getAttribute('data-avatar-zoom-target');
-                                    var targetEl = targetSel ? document.querySelector(targetSel) : null;
-                                    var targetImg = targetEl ? (targetEl.tagName === 'IMG' ? targetEl : targetEl.querySelector('img')) : null;
-                                    if (targetImg) {
-                                        openAvatarZoom(targetEl, targetImg.src, targetImg.alt || '');
-                                    }
-                                    return;
-                                }
-
-                                // Do NOT intercept the topbar 24px menu trigger button itself or Select2 pickers
-                                if (e.target.closest('#lmProfileTrigger') || e.target.closest('.select2-container') || e.target.closest('.select2-dropdown')) {
-                                    return;
-                                }
-
-                                var avatarFrame = e.target.closest('.lm-dropdown-avatar, .lm-sidebar-avatar-frame, .lm-identity-avatar, .lm-avatar-row-img');
-                                if (!avatarFrame) return;
-
-                                var imgEl = avatarFrame.tagName === 'IMG' ? avatarFrame : avatarFrame.querySelector('img');
-                                if (!imgEl || !imgEl.src) return;
-
-                                e.preventDefault();
-                                e.stopPropagation();
-                                openAvatarZoom(avatarFrame, imgEl.src, imgEl.alt || '');
-                            }, true);
-
-                            window.addEventListener('keydown', function (e) {
-                                if (e.key === 'Escape' && activeBox) {
-                                    e.preventDefault();
-                                    e.stopImmediatePropagation();
-                                    closeAvatarZoom();
-                                }
-                            }, true);
-                        })();
+                        hydrateCurrentPage();
                     });
                 })();
             </script>
+            <meta id="lmPageScriptsMarker">
         @show
     </body>
 </html>
