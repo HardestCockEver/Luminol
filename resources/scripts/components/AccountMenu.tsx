@@ -159,6 +159,14 @@ const Panel = styled.div<{ $ready: boolean; $closing: boolean; $upward: boolean 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-bg, rgba(28, 28, 33, 0.56));
+        border: 0 !important;
+        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.52));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+    }
 `;
 
 const Identity = styled.div`
@@ -172,6 +180,14 @@ const Identity = styled.div`
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-bg, rgba(28, 28, 33, 0.56));
+        border: 0 !important;
+        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.52));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+    }
 `;
 
 const AvatarFrame = styled.span`
@@ -182,6 +198,10 @@ const AvatarFrame = styled.span`
     overflow: hidden;
     border-radius: 999px;
     box-shadow: 0 0 0 2px var(--luminol-elevated), 0 0 0 3px var(--luminol-border);
+
+    html[data-luminol-glass='on'] & {
+        box-shadow: 0 0 0 1.5px var(--luminol-glass-divider, rgba(255, 255, 255, 0.12));
+    }
 `;
 
 const IdentityText = styled.div`
@@ -215,6 +235,10 @@ const Separator = styled.div`
     height: 1px;
     margin: 0.25rem 0.375rem;
     background: var(--luminol-border);
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-divider, rgba(255, 255, 255, 0.07));
+    }
 `;
 
 const itemStyles = css`
@@ -263,6 +287,11 @@ const itemStyles = css`
         color: var(--luminol-text);
         background: var(--luminol-hover);
         outline: none;
+    }
+
+    html[data-luminol-glass='on'] &:hover,
+    html[data-luminol-glass='on'] &:focus-visible {
+        background: var(--luminol-glass-hover, rgba(255, 255, 255, 0.075));
     }
 
     &:hover svg,

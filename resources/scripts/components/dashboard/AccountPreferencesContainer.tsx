@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import styled from 'styled-components/macro';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import styled, { keyframes } from 'styled-components/macro';
 import { Info, Minus, Plus, RotateCcw, SlidersHorizontal } from 'lucide';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import LuminolSelect, { SelectOption } from '@/components/elements/LuminolSelect';
@@ -301,6 +302,190 @@ const PillThumb = styled.span<{ $checked: boolean }>`
     transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 `;
 
+const ExperimentalBadge = styled.span`
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 7px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 15px;
+    letter-spacing: 0.01em;
+    border: 0;
+    user-select: none;
+
+    html[data-luminol-mode='light'] & {
+        background: rgba(245, 158, 11, 0.16);
+        color: #b45309;
+    }
+`;
+
+const drawWarnStroke = keyframes`
+    from {
+        stroke-dashoffset: 36;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+`;
+
+const GlassConfirmLayer = styled.div<{ $closing: boolean }>`
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    font-family: var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, sans-serif);
+    pointer-events: ${(p) => (p.$closing ? 'none' : 'auto')};
+`;
+
+const GlassConfirmBackdrop = styled.div<{ $ready: boolean; $closing: boolean }>`
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: ${(p) => (p.$ready && !p.$closing ? 1 : 0)};
+    transition: opacity ${(p) => (p.$closing ? '170ms cubic-bezier(0.4, 0, 1, 1)' : '230ms cubic-bezier(0.16, 1, 0.3, 1)')};
+
+    html[data-luminol-mode='light'] & {
+        background: rgba(15, 23, 42, 0.24);
+    }
+`;
+
+const GlassConfirmCard = styled.div<{ $ready: boolean; $closing: boolean }>`
+    position: relative;
+    z-index: 1;
+    width: min(296px, calc(100vw - 32px));
+    padding: 22px 20px 18px;
+    border-radius: 16px;
+    border: 0;
+    outline: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 11px;
+    background: rgba(28, 28, 33, 0.62);
+    -webkit-backdrop-filter: blur(24px) saturate(175%);
+    backdrop-filter: blur(24px) saturate(175%);
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.54), 0 4px 14px rgba(0, 0, 0, 0.34);
+    color: var(--luminol-text, #f0f0f2);
+    opacity: ${(p) => (p.$ready && !p.$closing ? 1 : 0)};
+    transform: ${(p) =>
+        p.$closing
+            ? 'translate3d(0, -4px, 0) scale(0.95)'
+            : p.$ready
+            ? 'translate3d(0, 0, 0) scale(1)'
+            : 'translate3d(0, 7px, 0) scale(0.92)'};
+    transition: ${(p) =>
+        p.$closing
+            ? 'opacity 170ms cubic-bezier(0.4, 0, 1, 1), transform 170ms cubic-bezier(0.4, 0, 1, 1)'
+            : 'opacity 230ms cubic-bezier(0.16, 1, 0.3, 1), transform 250ms cubic-bezier(0.16, 1, 0.3, 1)'};
+
+    html[data-luminol-mode='oled'] & {
+        background: rgba(14, 14, 17, 0.64);
+        box-shadow: 0 26px 58px rgba(0, 0, 0, 0.88), 0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    html[data-luminol-mode='light'] & {
+        background: rgba(255, 255, 255, 0.72);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        backdrop-filter: blur(24px) saturate(180%);
+        box-shadow: 0 22px 48px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+`;
+
+const GlassConfirmIconBox = styled.div`
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+    flex-shrink: 0;
+
+    svg {
+        width: 21px;
+        height: 21px;
+        stroke-width: 2.1;
+    }
+
+    svg path.draw-anim {
+        stroke-dasharray: 36;
+        stroke-dashoffset: 0;
+        animation: ${drawWarnStroke} 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    html[data-luminol-mode='light'] & {
+        background: rgba(245, 158, 11, 0.16);
+        color: #d97706;
+    }
+`;
+
+const GlassConfirmTitle = styled.h3`
+    margin: 1px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 19px;
+    letter-spacing: -0.01em;
+    color: var(--luminol-text, #f5f5f5);
+`;
+
+const GlassConfirmDesc = styled.p`
+    margin: -4px 0 4px;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--luminol-text-secondary, #a8a8a8);
+`;
+
+const GlassConfirmActions = styled.div`
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+`;
+
+const GlassConfirmBtn = styled.button<{ $primary?: boolean }>`
+    appearance: none;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 0;
+    outline: none;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+    background: ${(p) => (p.$primary ? 'var(--luminol-primary)' : 'rgba(255, 255, 255, 0.09)')};
+    color: ${(p) => (p.$primary ? 'var(--luminol-on-primary, #06101f)' : 'var(--luminol-text, #f0f0f0)')};
+
+    &:hover {
+        background: ${(p) => (p.$primary ? 'var(--luminol-primary-hover)' : 'rgba(255, 255, 255, 0.15)')};
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    html[data-luminol-mode='light'] & {
+        background: ${(p) => (p.$primary ? 'var(--luminol-primary)' : 'rgba(15, 23, 42, 0.07)')};
+        color: ${(p) => (p.$primary ? '#ffffff' : '#17171a')};
+
+        &:hover {
+            background: ${(p) => (p.$primary ? 'var(--luminol-primary-hover)' : 'rgba(15, 23, 42, 0.12)')};
+        }
+    }
+`;
+
 const THEME_OPTIONS: SelectOption[] = [
     { value: 'system', label: 'System' },
     { value: 'dark', label: 'Dark' },
@@ -351,6 +536,61 @@ const hasAnyCustomSetting = (prefs: LuminolPreferencesState): boolean =>
 const AccountPreferencesContainer: React.FC = () => {
     const { preferences, updatePreference, resetPreference, resetAllPreferences } = useLuminolPreferences();
     const [showErrorTip, setShowErrorTip] = useState(false);
+    const [pendingGlassValue, setPendingGlassValue] = useState<boolean | null>(null);
+    const [glassModalReady, setGlassModalReady] = useState(false);
+    const [glassModalClosing, setGlassModalClosing] = useState(false);
+    const closeGlassTimerRef = useRef<number | null>(null);
+
+    const openGlassConfirm = useCallback((nextValue: boolean) => {
+        if (closeGlassTimerRef.current !== null) {
+            window.clearTimeout(closeGlassTimerRef.current);
+            closeGlassTimerRef.current = null;
+        }
+        setGlassModalClosing(false);
+        setGlassModalReady(false);
+        setPendingGlassValue(nextValue);
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                setGlassModalReady(true);
+            });
+        });
+    }, []);
+
+    const closeGlassConfirm = useCallback((applyChange: boolean) => {
+        if (applyChange && pendingGlassValue !== null) {
+            updatePreference('quantumGlass', pendingGlassValue);
+        }
+        setGlassModalClosing(true);
+        if (closeGlassTimerRef.current !== null) {
+            window.clearTimeout(closeGlassTimerRef.current);
+        }
+        closeGlassTimerRef.current = window.setTimeout(() => {
+            closeGlassTimerRef.current = null;
+            setPendingGlassValue(null);
+            setGlassModalReady(false);
+            setGlassModalClosing(false);
+        }, 180);
+    }, [pendingGlassValue, updatePreference]);
+
+    useEffect(() => {
+        if (pendingGlassValue === null) return undefined;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                closeGlassConfirm(false);
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [pendingGlassValue, closeGlassConfirm]);
+
+    useEffect(
+        () => () => {
+            if (closeGlassTimerRef.current !== null) {
+                window.clearTimeout(closeGlassTimerRef.current);
+            }
+        },
+        []
+    );
 
     const isModified = <K extends keyof LuminolPreferencesState>(key: K): boolean =>
         preferences[key] !== DEFAULT_PREFERENCES[key];
@@ -433,6 +673,31 @@ const AccountPreferencesContainer: React.FC = () => {
                                 onChange={(val) => updatePreference('sidebarStyle', val as LuminolSidebarStyleSetting)}
                             />
                         </ControlSlot>
+                    </ControlGroup>
+                </PrefRow>
+
+                <PrefRow>
+                    <PrefMeta>
+                        <PrefTitleRow>
+                            <span>Quantum-glass background</span>
+                            <ExperimentalBadge>Experimental</ExperimentalBadge>
+                        </PrefTitleRow>
+                        <PrefDescription>
+                            Apply translucent frosted blur to the sidebar, avatar dropdown, and account navigation bar.
+                        </PrefDescription>
+                    </PrefMeta>
+                    <ControlGroup>
+                        <PillSwitch
+                            type={'button'}
+                            role={'switch'}
+                            aria-checked={preferences.quantumGlass}
+                            aria-label={'Quantum-glass background'}
+                            $checked={preferences.quantumGlass}
+                            data-luminol-ripple='false'
+                            onClick={() => openGlassConfirm(!preferences.quantumGlass)}
+                        >
+                            <PillThumb $checked={preferences.quantumGlass} />
+                        </PillSwitch>
                     </ControlGroup>
                 </PrefRow>
 
@@ -741,6 +1006,69 @@ const AccountPreferencesContainer: React.FC = () => {
                     </ControlGroup>
                 </PrefRow>
             </PreferencesCard>
+
+            {pendingGlassValue !== null &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <GlassConfirmLayer
+                        role={'alertdialog'}
+                        aria-modal={'true'}
+                        aria-labelledby={'luminol-glass-confirm-title'}
+                        aria-describedby={'luminol-glass-confirm-desc'}
+                        $closing={glassModalClosing}
+                    >
+                        <GlassConfirmBackdrop
+                            $ready={glassModalReady}
+                            $closing={glassModalClosing}
+                            onClick={() => closeGlassConfirm(false)}
+                        />
+                        <GlassConfirmCard $ready={glassModalReady} $closing={glassModalClosing}>
+                            <GlassConfirmIconBox aria-hidden={'true'}>
+                                <svg
+                                    viewBox={'0 0 24 24'}
+                                    fill={'none'}
+                                    stroke={'currentColor'}
+                                    strokeLinecap={'round'}
+                                    strokeLinejoin={'round'}
+                                >
+                                    <path className={'draw-anim'} d={'M12 9v4'} />
+                                    <path d={'M12 17h.01'} />
+                                    <path
+                                        d={
+                                            'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'
+                                        }
+                                    />
+                                </svg>
+                            </GlassConfirmIconBox>
+                            <GlassConfirmTitle id={'luminol-glass-confirm-title'}>
+                                {pendingGlassValue ? 'Enable Quantum-glass?' : 'Disable Quantum-glass?'}
+                            </GlassConfirmTitle>
+                            <GlassConfirmDesc id={'luminol-glass-confirm-desc'}>
+                                {pendingGlassValue
+                                    ? 'Experimental frosted blur will be applied to navigation surfaces and may increase GPU usage.'
+                                    : 'Translucent blur on the sidebar, avatar dropdown, and account bar will be turned off.'}
+                            </GlassConfirmDesc>
+                            <GlassConfirmActions>
+                                <GlassConfirmBtn
+                                    type={'button'}
+                                    data-luminol-ripple='false'
+                                    onClick={() => closeGlassConfirm(false)}
+                                >
+                                    Cancel
+                                </GlassConfirmBtn>
+                                <GlassConfirmBtn
+                                    type={'button'}
+                                    $primary
+                                    data-luminol-ripple='false'
+                                    onClick={() => closeGlassConfirm(true)}
+                                >
+                                    Accept
+                                </GlassConfirmBtn>
+                            </GlassConfirmActions>
+                        </GlassConfirmCard>
+                    </GlassConfirmLayer>,
+                    document.body
+                )}
         </PreferencesPage>
     );
 };

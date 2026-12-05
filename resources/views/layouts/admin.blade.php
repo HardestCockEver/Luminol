@@ -34,8 +34,12 @@
                         ? 'light'
                         : (prefTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
                     var root = document.documentElement;
+                    var prefGlass = (parsed && typeof parsed.quantumGlass === 'boolean')
+                        ? parsed.quantumGlass
+                        : Boolean(serverPrefs && serverPrefs.quantumGlass);
                     root.setAttribute('data-luminol-mode', mode);
                     root.setAttribute('data-luminol-sidebar', sidebarStyle === 'simple' ? 'simple' : 'default');
+                    root.setAttribute('data-luminol-glass', prefGlass ? 'on' : 'off');
                     root.style.colorScheme = mode === 'light' ? 'light' : 'dark';
                     var metaTheme = document.querySelector('meta[name="theme-color"]');
                     if (metaTheme) {
@@ -65,7 +69,7 @@
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.14') !!}
+            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.15') !!}
         @show
     </head>
     <body class="luminol-admin">
@@ -115,61 +119,64 @@
                                 <img src="{{ $authUser->display_avatar_url }}" alt="{{ $authUser->username }}">
                             </span>
                         </button>
-                        <div id="lmProfileMenu" class="lm-dropdown-panel" role="menu" aria-hidden="true">
-                            <div class="lm-dropdown-identity" style="--item-idx:0;">
-                                <span class="lm-dropdown-avatar">
-                                    <img src="{{ $authUser->display_avatar_url }}" alt="{{ $authUser->username }}">
-                                </span>
-                                <div class="lm-dropdown-identity-text">
-                                    <p class="lm-dropdown-name">{{ $authUser->username }}</p>
-                                    <p class="lm-dropdown-email">{{ $authUser->email }}</p>
-                                </div>
-                            </div>
-                            <div class="lm-dropdown-sep"></div>
-                            <a href="/account" class="lm-dropdown-item" role="menuitem" style="--item-idx:1;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
-                                <span>Account Settings</span>
-                            </a>
-                            <a href="/account/preferences" class="lm-dropdown-item" role="menuitem" style="--item-idx:2;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
-                                <span>Preferences</span>
-                            </a>
-                            <a href="/account/api" class="lm-dropdown-item" role="menuitem" style="--item-idx:3;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
-                                <span>API Credentials</span>
-                            </a>
-                            <a href="/account/ssh" class="lm-dropdown-item" role="menuitem" style="--item-idx:4;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-                                <span>SSH Keys</span>
-                            </a>
-                            <a href="/account/activity" class="lm-dropdown-item" role="menuitem" style="--item-idx:5;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
-                                <span>Activity</span>
-                            </a>
-                            <a href="{{ route('index') }}" class="lm-dropdown-item" role="menuitem" style="--item-idx:6;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                                <span>Client Panel</span>
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-                            </a>
-                            <div class="lm-dropdown-sep"></div>
-                            <button type="button" class="lm-dropdown-item lm-dropdown-danger js-logout-trigger" role="menuitem" style="--item-idx:7;">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-                                <span>Log Out</span>
-                            </button>
-                        </div>
                     </div>
                 @endif
             </div>
         </header>
+
+        @if($authUser)
+            <div id="lmProfileMenu" class="lm-dropdown-panel" role="menu" aria-hidden="true">
+                <div class="lm-dropdown-identity" style="--item-idx:0;">
+                    <span class="lm-dropdown-avatar">
+                        <img src="{{ $authUser->display_avatar_url }}" alt="{{ $authUser->username }}">
+                    </span>
+                    <div class="lm-dropdown-identity-text">
+                        <p class="lm-dropdown-name">{{ $authUser->username }}</p>
+                        <p class="lm-dropdown-email">{{ $authUser->email }}</p>
+                    </div>
+                </div>
+                <div class="lm-dropdown-sep"></div>
+                <a href="/account" class="lm-dropdown-item" role="menuitem" style="--item-idx:1;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+                    <span>Account Settings</span>
+                </a>
+                <a href="/account/preferences" class="lm-dropdown-item" role="menuitem" style="--item-idx:2;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+                    <span>Preferences</span>
+                </a>
+                <a href="/account/api" class="lm-dropdown-item" role="menuitem" style="--item-idx:3;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+                    <span>API Credentials</span>
+                </a>
+                <a href="/account/ssh" class="lm-dropdown-item" role="menuitem" style="--item-idx:4;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                    <span>SSH Keys</span>
+                </a>
+                <a href="/account/activity" class="lm-dropdown-item" role="menuitem" style="--item-idx:5;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                    <span>Activity</span>
+                </a>
+                <a href="{{ route('index') }}" class="lm-dropdown-item" role="menuitem" style="--item-idx:6;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                    <span>Client Panel</span>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                </a>
+                <div class="lm-dropdown-sep"></div>
+                <button type="button" class="lm-dropdown-item lm-dropdown-danger js-logout-trigger" role="menuitem" style="--item-idx:7;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        @endif
 
         {{-- Shell: 1:1 with Client Dashboard Shell (AppSidebar.tsx + Main Content) --}}
         <div class="lm-shell">
             <div id="lmSidebarBackdrop" class="lm-sidebar-backdrop" aria-hidden="true"></div>
 
             @php
-                $authPrefs = $authUser ? $authUser->resolvedPreferences() : ['theme' => 'dark', 'sidebarStyle' => 'default'];
+                $authPrefs = $authUser ? $authUser->resolvedPreferences() : ['theme' => 'dark', 'sidebarStyle' => 'default', 'quantumGlass' => false];
             @endphp
-            <aside id="lmAdminSidebar" class="lm-sidebar" aria-label="Admin navigation" data-auth-theme="{{ $authPrefs['theme'] }}" data-auth-sidebar="{{ $authPrefs['sidebarStyle'] }}">
+            <aside id="lmAdminSidebar" class="lm-sidebar" aria-label="Admin navigation" data-auth-theme="{{ $authPrefs['theme'] }}" data-auth-sidebar="{{ $authPrefs['sidebarStyle'] }}" data-auth-glass="{{ !empty($authPrefs['quantumGlass']) ? 'on' : 'off' }}">
                 <div class="lm-sidebar-inner">
                     <div class="lm-sidebar-brandbar">
                         <a href="{{ route('admin.index') }}" class="lm-sidebar-brandlink">{{ config('app.name', 'Luminol') }}</a>
@@ -1344,6 +1351,19 @@
                                 var nextAuthTheme = docSidebar.getAttribute('data-auth-theme');
                                 var prevAuthSb = sidebar.getAttribute('data-auth-sidebar');
                                 var nextAuthSb = docSidebar.getAttribute('data-auth-sidebar');
+                                var prevAuthGlass = sidebar.getAttribute('data-auth-glass');
+                                var nextAuthGlass = docSidebar.getAttribute('data-auth-glass');
+
+                                if (nextAuthGlass && nextAuthGlass !== prevAuthGlass) {
+                                    sidebar.setAttribute('data-auth-glass', nextAuthGlass);
+                                    document.documentElement.setAttribute('data-luminol-glass', nextAuthGlass === 'on' ? 'on' : 'off');
+                                    try {
+                                        var rawG = window.localStorage.getItem('luminol:preferences:v1');
+                                        var gObj = rawG ? JSON.parse(rawG) : {};
+                                        gObj.quantumGlass = nextAuthGlass === 'on';
+                                        window.localStorage.setItem('luminol:preferences:v1', JSON.stringify(gObj));
+                                    } catch (e) {}
+                                }
 
                                 if (nextAuthSb && nextAuthSb !== prevAuthSb) {
                                     sidebar.setAttribute('data-auth-sidebar', nextAuthSb);

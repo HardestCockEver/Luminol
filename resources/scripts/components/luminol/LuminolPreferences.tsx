@@ -25,6 +25,7 @@ export type LuminolEditorFontSetting = 'system' | 'roboto-mono' | 'jetbrains-mon
 export interface LuminolPreferencesState {
     theme: LuminolThemeSetting;
     sidebarStyle: LuminolSidebarStyleSetting;
+    quantumGlass: boolean;
     visualMode: LuminolVisualModeSetting;
     highContrast: LuminolContrastSetting;
     keepErrorsUntilDismissed: boolean;
@@ -39,6 +40,7 @@ export interface LuminolPreferencesState {
 export const DEFAULT_PREFERENCES: LuminolPreferencesState = {
     theme: 'dark',
     sidebarStyle: 'default',
+    quantumGlass: false,
     visualMode: 'modern',
     highContrast: 'off',
     keepErrorsUntilDismissed: true,
@@ -105,6 +107,7 @@ const parsePreferencesObject = (parsed: Record<string, unknown>): LuminolPrefere
         parsed.sidebarStyle === 'default' || parsed.sidebarStyle === 'simple'
             ? parsed.sidebarStyle
             : DEFAULT_PREFERENCES.sidebarStyle,
+    quantumGlass: typeof parsed.quantumGlass === 'boolean' ? parsed.quantumGlass : DEFAULT_PREFERENCES.quantumGlass,
     visualMode:
         parsed.visualMode === 'modern' || parsed.visualMode === 'optimize'
             ? parsed.visualMode
@@ -189,6 +192,7 @@ const applyPreferencesToDocument = (
     const root = document.documentElement;
     root.setAttribute('data-luminol-mode', resolvedTheme);
     root.setAttribute('data-luminol-sidebar', prefs.sidebarStyle);
+    root.setAttribute('data-luminol-glass', prefs.quantumGlass ? 'on' : 'off');
     root.setAttribute('data-luminol-visual', prefs.visualMode);
     root.setAttribute('data-luminol-contrast', resolvedHighContrast ? 'high' : 'normal');
     root.style.colorScheme = resolvedTheme === 'light' ? 'light' : 'dark';

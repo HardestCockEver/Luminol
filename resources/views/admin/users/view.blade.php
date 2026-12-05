@@ -356,14 +356,21 @@
                     </div>
 
                     <div class="row">
-                        <div class="form-group col-sm-6 no-margin-bottom">
+                        <div class="form-group col-sm-4 no-margin-bottom">
+                            <label class="control-label">Quantum-glass <span class="text-muted">(Experimental)</span></label>
+                            <select name="quantumGlass" class="form-control">
+                                <option value="0" @if(empty($preferences['quantumGlass'])) selected @endif>Disabled</option>
+                                <option value="1" @if(!empty($preferences['quantumGlass'])) selected @endif>Enabled</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-sm-4 no-margin-bottom">
                             <label class="control-label">Error notifications</label>
                             <select name="keepErrorsUntilDismissed" class="form-control">
                                 <option value="1" @if($preferences['keepErrorsUntilDismissed']) selected @endif>Keep until dismissed</option>
                                 <option value="0" @if(!$preferences['keepErrorsUntilDismissed']) selected @endif>Auto-dismiss</option>
                             </select>
                         </div>
-                        <div class="form-group col-sm-6 no-margin-bottom">
+                        <div class="form-group col-sm-4 no-margin-bottom">
                             <label class="control-label">Editor line wrap</label>
                             <select name="editorLineWrap" class="form-control">
                                 <option value="1" @if($preferences['editorLineWrap']) selected @endif>Enabled</option>

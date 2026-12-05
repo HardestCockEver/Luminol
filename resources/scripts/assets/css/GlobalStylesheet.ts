@@ -45,6 +45,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 32, 32, 32;
         --luminol-gray-900: 28, 28, 28;
         --luminol-gray-950: 20, 20, 20;
+        --luminol-glass-bg: rgba(28, 28, 33, 0.56);
+        --luminol-glass-sidebar-bg: rgba(26, 26, 31, 0.58);
+        --luminol-glass-hover: rgba(255, 255, 255, 0.075);
+        --luminol-glass-active: rgba(255, 255, 255, 0.115);
+        --luminol-glass-divider: rgba(255, 255, 255, 0.07);
+        --luminol-glass-shadow: 0 24px 54px rgba(0, 0, 0, 0.52), 0 4px 14px rgba(0, 0, 0, 0.32);
+        --luminol-glass-sidebar-shadow: 16px 0 44px rgba(0, 0, 0, 0.28);
+        --luminol-glass-filter: blur(22px) saturate(170%);
         color-scheme: dark;
     }
 
@@ -93,6 +101,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 14, 14, 14;
         --luminol-gray-900: 9, 9, 9;
         --luminol-gray-950: 0, 0, 0;
+        --luminol-glass-bg: rgba(14, 14, 17, 0.58);
+        --luminol-glass-sidebar-bg: rgba(16, 16, 20, 0.58);
+        --luminol-glass-hover: rgba(255, 255, 255, 0.08);
+        --luminol-glass-active: rgba(255, 255, 255, 0.125);
+        --luminol-glass-divider: rgba(255, 255, 255, 0.065);
+        --luminol-glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.86), 0 4px 14px rgba(0, 0, 0, 0.62);
+        --luminol-glass-sidebar-shadow: 16px 0 48px rgba(0, 0, 0, 0.68);
+        --luminol-glass-filter: blur(22px) saturate(170%);
         color-scheme: dark;
     }
 
@@ -150,6 +166,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 244, 244, 248;
         --luminol-gray-900: 236, 236, 242;
         --luminol-gray-950: 245, 245, 247;
+        --luminol-glass-bg: rgba(255, 255, 255, 0.64);
+        --luminol-glass-sidebar-bg: rgba(255, 255, 255, 0.66);
+        --luminol-glass-hover: rgba(15, 23, 42, 0.055);
+        --luminol-glass-active: rgba(15, 23, 42, 0.09);
+        --luminol-glass-divider: rgba(15, 23, 42, 0.07);
+        --luminol-glass-shadow: 0 20px 48px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
+        --luminol-glass-sidebar-shadow: 14px 0 38px rgba(15, 23, 42, 0.07);
+        --luminol-glass-filter: blur(22px) saturate(180%);
         color-scheme: light;
     }
 

@@ -16,6 +16,7 @@ class UserAvatarService
     public const DEFAULT_PREFERENCES = [
         'theme' => 'dark',
         'sidebarStyle' => 'default',
+        'quantumGlass' => false,
         'visualMode' => 'modern',
         'highContrast' => 'off',
         'keepErrorsUntilDismissed' => true,
@@ -185,6 +186,10 @@ class UserAvatarService
         $uiFont = $input['uiFont'] ?? $base['uiFont'];
         $editorFont = $input['editorFont'] ?? $base['editorFont'];
 
+        $quantumGlass = array_key_exists('quantumGlass', $input)
+            ? filter_var($input['quantumGlass'], FILTER_VALIDATE_BOOLEAN)
+            : (bool) ($base['quantumGlass'] ?? false);
+
         $keepErrors = array_key_exists('keepErrorsUntilDismissed', $input)
             ? filter_var($input['keepErrorsUntilDismissed'], FILTER_VALIDATE_BOOLEAN)
             : (bool) $base['keepErrorsUntilDismissed'];
@@ -204,6 +209,7 @@ class UserAvatarService
         return [
             'theme' => in_array($theme, ['system', 'dark', 'oled', 'light'], true) ? $theme : 'dark',
             'sidebarStyle' => in_array($sidebarStyle, ['default', 'simple'], true) ? $sidebarStyle : 'default',
+            'quantumGlass' => $quantumGlass,
             'visualMode' => in_array($visualMode, ['modern', 'optimize'], true) ? $visualMode : 'modern',
             'highContrast' => in_array($highContrast, ['off', 'system', 'on'], true) ? $highContrast : 'off',
             'keepErrorsUntilDismissed' => $keepErrors,

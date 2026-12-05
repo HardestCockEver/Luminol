@@ -96,6 +96,19 @@ const Island = styled.nav<{ $count: number }>`
         box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
     }
 
+    html[data-luminol-glass='on'] & {
+        --island-active-bg: rgba(255, 255, 255, 0.13);
+        background: var(--luminol-glass-bg, rgba(28, 28, 33, 0.56));
+        border: 0 !important;
+        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.52));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+    }
+
+    html[data-luminol-mode='light'][data-luminol-glass='on'] & {
+        --island-active-bg: rgba(24, 24, 27, 0.88);
+    }
+
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
@@ -132,6 +145,11 @@ const SelectionFill = styled.span`
 
     html[data-luminol-mode='light'] & {
         border-color: #18181b;
+    }
+
+    html[data-luminol-glass='on'] & {
+        border: 0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
     }
 `;
 
@@ -207,6 +225,12 @@ const Destination = styled(NavLink)<{ $selected: boolean }>`
     &:focus-visible {
         color: ${(props) => (props.$selected ? '#ffffff !important' : 'var(--luminol-text)')};
         background: ${(props) => (props.$selected ? 'transparent' : 'var(--luminol-hover, rgba(255, 255, 255, 0.05))')};
+    }
+
+    html[data-luminol-glass='on'] &:hover,
+    html[data-luminol-glass='on'] &:focus,
+    html[data-luminol-glass='on'] &:focus-visible {
+        background: ${(props) => (props.$selected ? 'transparent' : 'var(--luminol-glass-hover, rgba(255, 255, 255, 0.075))')};
     }
 
     &:active {

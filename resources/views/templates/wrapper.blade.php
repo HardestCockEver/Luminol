@@ -47,7 +47,11 @@
                                 ? 'light'
                                 : (t === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
                         var root = document.documentElement;
+                        var qGlass = (uPrefs && typeof uPrefs.quantumGlass === 'boolean')
+                            ? uPrefs.quantumGlass
+                            : Boolean(lPrefs && lPrefs.quantumGlass);
                         root.setAttribute('data-luminol-mode', m);
+                        root.setAttribute('data-luminol-glass', qGlass ? 'on' : 'off');
                         root.style.colorScheme = m === 'light' ? 'light' : 'dark';
                         var bg = m === 'oled' ? '#000000' : (m === 'light' ? '#f5f5f7' : '#141414');
                         root.style.backgroundColor = bg;

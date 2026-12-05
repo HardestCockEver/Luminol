@@ -158,6 +158,9 @@ class UserController extends Controller
         $sanitized = UserAvatarService::sanitizePreferences([
             'theme' => $request->input('theme'),
             'sidebarStyle' => $request->input('sidebarStyle'),
+            'quantumGlass' => $request->has('quantumGlass')
+                ? $request->boolean('quantumGlass')
+                : ($user->resolvedPreferences()['quantumGlass'] ?? false),
             'visualMode' => $request->input('visualMode'),
             'highContrast' => $request->input('highContrast'),
             'keepErrorsUntilDismissed' => $request->boolean('keepErrorsUntilDismissed'),

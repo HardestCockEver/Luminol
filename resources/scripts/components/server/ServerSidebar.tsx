@@ -107,6 +107,20 @@ const Backdrop = styled.div<{ $open: boolean }>`
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-sidebar-bg, rgba(26, 26, 31, 0.58));
+        border-right: 0 !important;
+        border: 0 !important;
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        box-shadow: ${(props) =>
+            props.$open ? 'var(--luminol-glass-sidebar-shadow, 16px 0 44px rgba(0, 0, 0, 0.28))' : 'none'};
+
+        @media (min-width: 1024px) {
+            box-shadow: none;
+        }
+    }
 `;
 
 const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`
@@ -132,7 +146,7 @@ const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`
         height: 0 !important;
         display: none !important;
     }
-    contain: layout style paint;
+    contain: layout style;
     backface-visibility: hidden;
     will-change: transform;
     transform: ${(props) => (props.$open ? 'translate3d(0, 0, 0)' : 'translate3d(-102%, 0, 0)')};
@@ -162,6 +176,20 @@ const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
+    }
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-sidebar-bg, rgba(26, 26, 31, 0.58));
+        border-right: 0 !important;
+        border: 0 !important;
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        box-shadow: ${(props) =>
+            props.$open ? 'var(--luminol-glass-sidebar-shadow, 16px 0 44px rgba(0, 0, 0, 0.28))' : 'none'};
+
+        @media (min-width: 1024px) {
+            box-shadow: none;
+        }
     }
 `;
 
@@ -199,6 +227,10 @@ const BrandBar = styled.div<{ $simple?: boolean }>`
     margin-bottom: 6px;
     border-bottom: 1px solid var(--luminol-border-subtle, #262626);
 
+    html[data-luminol-glass='on'] & {
+        border-bottom-color: var(--luminol-glass-divider, rgba(255, 255, 255, 0.07));
+    }
+
     @media (min-width: 1024px) {
         display: none;
     }
@@ -227,6 +259,10 @@ const HeaderBlock = styled.div<{ $simple?: boolean }>`
     padding: ${(props) => (props.$simple ? '0 0 9px' : '0 6px 9px')};
     margin-bottom: 6px;
     border-bottom: 1px solid var(--luminol-border-subtle, #262626);
+
+    html[data-luminol-glass='on'] & {
+        border-bottom-color: var(--luminol-glass-divider, rgba(255, 255, 255, 0.07));
+    }
 `;
 
 const CompactServerBadge = styled.div`
@@ -242,6 +278,11 @@ const CompactServerBadge = styled.div`
     border: 1px solid var(--luminol-border-subtle, #2c2c2c);
     color: var(--luminol-text-secondary, #d4d4d4);
     user-select: none;
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-hover, rgba(255, 255, 255, 0.075));
+        border: 0;
+    }
 `;
 
 const CompactStatusDot = styled.span<{ $status: string | null }>`
@@ -482,6 +523,10 @@ const linkStyles = css<{ $simple?: boolean }>`
         }
     }
 
+    html[data-luminol-glass='on'] &:hover {
+        background: var(--luminol-glass-hover, rgba(255, 255, 255, 0.075));
+    }
+
     &:focus-visible {
         outline: 2px solid rgba(var(--luminol-primary-rgb), 0.5);
         outline-offset: -2px;
@@ -490,6 +535,10 @@ const linkStyles = css<{ $simple?: boolean }>`
     &.active {
         background: var(--luminol-hover, #232323);
         color: var(--luminol-text, #ffffff);
+
+        html[data-luminol-glass='on'] & {
+            background: var(--luminol-glass-active, rgba(255, 255, 255, 0.115));
+        }
 
         svg {
             color: var(--luminol-primary);
