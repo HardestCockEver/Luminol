@@ -101,14 +101,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 14, 14, 14;
         --luminol-gray-900: 9, 9, 9;
         --luminol-gray-950: 0, 0, 0;
-        --luminol-glass-bg: rgba(6, 6, 6, 0.46);
-        --luminol-glass-sidebar-bg: rgba(0, 0, 0, 0.48);
-        --luminol-glass-hover: rgba(255, 255, 255, 0.065);
-        --luminol-glass-active: rgba(255, 255, 255, 0.105);
-        --luminol-glass-divider: rgba(255, 255, 255, 0.07);
+        --luminol-glass-bg: rgba(22, 22, 22, 0.5);
+        --luminol-glass-sidebar-bg: rgba(18, 18, 18, 0.5);
+        --luminol-glass-hover: rgba(255, 255, 255, 0.075);
+        --luminol-glass-active: rgba(255, 255, 255, 0.12);
+        --luminol-glass-divider: rgba(255, 255, 255, 0.08);
         --luminol-glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.84), 0 4px 14px rgba(0, 0, 0, 0.58);
         --luminol-glass-sidebar-shadow: 16px 0 48px rgba(0, 0, 0, 0.68);
-        --luminol-glass-filter: blur(14px) saturate(180%) brightness(1.06);
+        --luminol-glass-filter: blur(14px) saturate(185%) brightness(1.12);
         color-scheme: dark;
     }
 
