@@ -20,8 +20,8 @@ export default ({ schedule }: { schedule: Schedule }) => (
         <div>
             <p
                 css={[
-                    tw`py-1 px-3 rounded text-xs uppercase text-white sm:hidden`,
-                    schedule.isActive ? tw`bg-green-600` : tw`bg-neutral-400`,
+                    tw`py-1 px-2.5 rounded-md text-xs font-medium text-white sm:hidden`,
+                    schedule.isActive ? tw`bg-green-600` : tw`bg-neutral-500`,
                 ]}
             >
                 {schedule.isActive ? 'Active' : 'Inactive'}
@@ -31,8 +31,8 @@ export default ({ schedule }: { schedule: Schedule }) => (
         <div>
             <p
                 css={[
-                    tw`py-1 px-3 rounded text-xs uppercase text-white hidden sm:block`,
-                    schedule.isActive && !schedule.isProcessing ? tw`bg-green-600` : tw`bg-neutral-400`,
+                    tw`py-1 px-2.5 rounded-md text-xs font-medium text-white hidden sm:block`,
+                    schedule.isActive && !schedule.isProcessing ? tw`bg-green-600` : tw`bg-neutral-500`,
                 ]}
             >
                 {schedule.isProcessing ? 'Processing' : schedule.isActive ? 'Active' : 'Inactive'}

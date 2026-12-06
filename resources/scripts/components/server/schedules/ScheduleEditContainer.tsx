@@ -23,16 +23,16 @@ interface Params {
 }
 
 const CronBox = ({ title, value }: { title: string; value: string }) => (
-    <div css={tw`bg-neutral-700 rounded p-3`}>
-        <p css={tw`text-neutral-300 text-sm`}>{title}</p>
-        <p css={tw`text-xl font-medium text-neutral-100`}>{value}</p>
+    <div css={tw`bg-neutral-700 rounded p-3`} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        <p css={tw`text-neutral-300 text-xs font-medium`}>{title}</p>
+        <p css={tw`text-lg font-semibold text-neutral-100 mt-0.5`}>{value}</p>
     </div>
 );
 
 const ActivePill = ({ active }: { active: boolean }) => (
     <span
         css={[
-            tw`rounded-full px-2 py-px text-xs ml-4 uppercase`,
+            tw`rounded-full px-2.5 py-0.5 text-xs font-medium ml-4`,
             active ? tw`bg-green-600 text-green-100` : tw`bg-red-600 text-red-100`,
         ]}
     >
@@ -94,7 +94,7 @@ export default () => {
                                     {schedule.name}
                                     {schedule.isProcessing ? (
                                         <span
-                                            css={tw`flex items-center rounded-full px-2 py-px text-xs ml-4 uppercase bg-neutral-600 text-white`}
+                                            css={tw`flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ml-4 bg-neutral-600 text-white`}
                                         >
                                             <Spinner css={tw`w-3! h-3! mr-2`} />
                                             Processing

@@ -72,7 +72,7 @@
                             <input type="text" autocomplete="off" name="fqdn" class="form-control" value="{{ old('fqdn', $node->fqdn) }}" />
                         </div>
                         <p class="text-muted"><small>Please enter domain name (e.g <code>node.example.com</code>) to be used for connecting to the daemon. An IP address may only be used if you are not using SSL for this node.
-                                <a tabindex="0" data-toggle="popover" data-trigger="focus" title="Why do I need a FQDN?" data-content="In order to secure communications between your server and this node we use SSL. We cannot generate a SSL certificate for IP Addresses, and as such you will need to provide a FQDN.">Why?</a>
+                                <a tabindex="0" role="button" class="lm-popover-trigger" data-toggle="popover" data-trigger="focus" data-container="body" data-placement="top" title="Why do I need a FQDN?" data-content="In order to secure communications between your server and this node we use SSL. We cannot generate an SSL certificate for IP Addresses, and as such you will need to provide a FQDN.">Why?</a>
                             </small></p>
                     </div>
                     <div class="form-group col-xs-12">
@@ -233,7 +233,8 @@
     @parent
     <script>
     $('[data-toggle="popover"]').popover({
-        placement: 'auto'
+        container: 'body',
+        placement: 'top'
     });
     $('select[name="location_id"]').select2();
     </script>

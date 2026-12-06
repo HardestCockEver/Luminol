@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Cpu } from 'lucide';
+import styled from 'styled-components/macro';
 import { ServerContext } from '@/state/server';
 import Modal from '@/components/elements/Modal';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Button } from '@/components/elements/button/index';
 import setSelectedDockerImage from '@/api/server/setSelectedDockerImage';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import useFlash from '@/plugins/useFlash';
@@ -12,6 +14,54 @@ import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import Can from '@/components/elements/Can';
 import getServerStartup from '@/api/swr/getServerStartup';
 import InputSpinner from '@/components/elements/InputSpinner';
+import Label from '@/components/elements/Label';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+
+const Header = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin: 0 28px 14px 0;
+    border-bottom: 1px solid var(--luminol-border-subtle, #1f1f1f);
+
+    h2 {
+        margin: 0;
+        color: var(--luminol-text, #f0f0f0);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    p {
+        margin: 3px 0 0;
+        color: var(--luminol-text-muted, #9ca3af);
+        font-size: 13px;
+        line-height: 18px;
+    }
+`;
+
+const HeaderIcon = styled.div`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24;
+`;
+
+const Footer = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--luminol-border-subtle, #1f1f1f);
+`;
 
 const MATCH_ERRORS = [
     'minecraft 1.17 requires running the server with java 16 or above',
@@ -75,9 +125,17 @@ const JavaVersionModalFeature = () => {
             closeOnBackground={false}
             showSpinnerOverlay={loading}
         >
+            <Header>
+                <HeaderIcon>
+                    <LuminolIcon icon={Cpu} size={17} reducedMotion={'always'} />
+                </HeaderIcon>
+                <div>
+                    <h2>Unsupported Java Version</h2>
+                    <p>Select a compatible Java runtime image to start this server.</p>
+                </div>
+            </Header>
             <FlashMessageRender key={'feature:javaVersion'} css={tw`mb-4`} />
-            <h2 css={tw`text-2xl mb-4 text-neutral-100`}>Unsupported Java Version</h2>
-            <p css={tw`mt-4`}>
+            <p css={tw`text-sm`}>
                 This server is currently running an unsupported version of Java and cannot be started.
                 <Can action={'startup.docker-image'}>
                     &nbsp;Please select a supported version from the list below to continue starting the server.
@@ -85,6 +143,7 @@ const JavaVersionModalFeature = () => {
             </p>
             <Can action={'startup.docker-image'}>
                 <div css={tw`mt-4`}>
+                    <Label>Java Runtime Image</Label>
                     <InputSpinner visible={!data || isValidating}>
                         <Select
                             disabled={!data}
@@ -104,16 +163,16 @@ const JavaVersionModalFeature = () => {
                     </InputSpinner>
                 </div>
             </Can>
-            <div css={tw`mt-8 flex flex-col sm:flex-row justify-end sm:space-x-4 space-y-4 sm:space-y-0`}>
-                <Button isSecondary onClick={() => setVisible(false)} css={tw`w-full sm:w-auto`}>
+            <Footer>
+                <Button.Text type={'button'} onClick={() => setVisible(false)}>
                     Cancel
-                </Button>
+                </Button.Text>
                 <Can action={'startup.docker-image'}>
-                    <Button onClick={updateJava} css={tw`w-full sm:w-auto`}>
+                    <Button type={'button'} onClick={updateJava}>
                         Update Docker Image
                     </Button>
                 </Can>
-            </div>
+            </Footer>
         </Modal>
     );
 };

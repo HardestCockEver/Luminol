@@ -1,14 +1,63 @@
 import React, { useEffect, useState } from 'react';
+import { KeyRound } from 'lucide';
+import styled from 'styled-components/macro';
 import { ServerContext } from '@/state/server';
 import Modal from '@/components/elements/Modal';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Button } from '@/components/elements/button/index';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import useFlash from '@/plugins/useFlash';
 import { SocketEvent, SocketRequest } from '@/components/server/events';
 import Field from '@/components/elements/Field';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
 import { Form, Formik } from 'formik';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+
+const Header = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin: 0 28px 14px 0;
+    border-bottom: 1px solid var(--luminol-border-subtle, #1f1f1f);
+
+    h2 {
+        margin: 0;
+        color: var(--luminol-text, #f0f0f0);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    p {
+        margin: 3px 0 0;
+        color: var(--luminol-text-muted, #9ca3af);
+        font-size: 13px;
+        line-height: 18px;
+    }
+`;
+
+const HeaderIcon = styled.div`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24;
+`;
+
+const Footer = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--luminol-border-subtle, #1f1f1f);
+`;
 
 interface Values {
     gslToken: string;
@@ -73,17 +122,21 @@ const GSLTokenModalFeature = () => {
                 closeOnBackground={false}
                 showSpinnerOverlay={loading}
             >
-                <FlashMessageRender key={'feature:gslToken'} css={tw`mb-4`} />
                 <Form>
-                    <h2 css={tw`text-2xl mb-4 text-neutral-100`}>Invalid GSL token!</h2>
-                    <p css={tw`mt-4`}>
-                        It seems like your Gameserver Login Token (GSL token) is invalid or has expired.
+                    <Header>
+                        <HeaderIcon>
+                            <LuminolIcon icon={KeyRound} size={17} reducedMotion={'always'} />
+                        </HeaderIcon>
+                        <div>
+                            <h2>Invalid GSL Token</h2>
+                            <p>Your Steam Gameserver Login Token is invalid or has expired.</p>
+                        </div>
+                    </Header>
+                    <FlashMessageRender key={'feature:gslToken'} css={tw`mb-4`} />
+                    <p css={tw`text-sm`}>
+                        Enter a newly generated token below, or leave the field blank to remove the token completely.
                     </p>
-                    <p css={tw`mt-4`}>
-                        You can either generate a new one and enter it below or leave the field blank to remove it
-                        completely.
-                    </p>
-                    <div css={tw`sm:flex items-center mt-4`}>
+                    <div css={tw`mt-4`}>
                         <Field
                             name={'gslToken'}
                             label={'GSL Token'}
@@ -91,11 +144,12 @@ const GSLTokenModalFeature = () => {
                             autoFocus
                         />
                     </div>
-                    <div css={tw`mt-8 sm:flex items-center justify-end`}>
-                        <Button type={'submit'} css={tw`mt-4 sm:mt-0 sm:ml-4 w-full sm:w-auto`}>
-                            Update GSL Token
-                        </Button>
-                    </div>
+                    <Footer>
+                        <Button.Text type={'button'} onClick={() => setVisible(false)}>
+                            Cancel
+                        </Button.Text>
+                        <Button type={'submit'}>Update GSL Token</Button>
+                    </Footer>
                 </Form>
             </Modal>
         </Formik>

@@ -1,12 +1,61 @@
 import React, { useEffect, useState } from 'react';
+import { FileCheck2 } from 'lucide';
+import styled from 'styled-components/macro';
 import { ServerContext } from '@/state/server';
 import Modal from '@/components/elements/Modal';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Button } from '@/components/elements/button/index';
 import saveFileContents from '@/api/server/files/saveFileContents';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import useFlash from '@/plugins/useFlash';
 import { SocketEvent, SocketRequest } from '@/components/server/events';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+
+const Header = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin: 0 28px 14px 0;
+    border-bottom: 1px solid var(--luminol-border-subtle, #1f1f1f);
+
+    h2 {
+        margin: 0;
+        color: var(--luminol-text, #f0f0f0);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    p {
+        margin: 3px 0 0;
+        color: var(--luminol-text-muted, #9ca3af);
+        font-size: 13px;
+        line-height: 18px;
+    }
+`;
+
+const HeaderIcon = styled.div`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 8px;
+    background: rgba(var(--luminol-primary-rgb), 0.14);
+    color: var(--luminol-primary);
+`;
+
+const Footer = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--luminol-border-subtle, #1f1f1f);
+`;
 
 const EulaModalFeature = () => {
     const [visible, setVisible] = useState(false);
@@ -64,9 +113,17 @@ const EulaModalFeature = () => {
             closeOnBackground={false}
             showSpinnerOverlay={loading}
         >
+            <Header>
+                <HeaderIcon>
+                    <LuminolIcon icon={FileCheck2} size={17} reducedMotion={'always'} />
+                </HeaderIcon>
+                <div>
+                    <h2>Accept Minecraft&reg; EULA</h2>
+                    <p>Agreement is required before the server can finish starting.</p>
+                </div>
+            </Header>
             <FlashMessageRender key={'feature:eula'} css={tw`mb-4`} />
-            <h2 css={tw`text-2xl mb-4 text-neutral-100`}>Accept Minecraft&reg; EULA</h2>
-            <p css={tw`text-neutral-200`}>
+            <p css={tw`text-sm`}>
                 By pressing {'"I Accept"'} below you are indicating your agreement to the&nbsp;
                 <a
                     target={'_blank'}
@@ -78,14 +135,14 @@ const EulaModalFeature = () => {
                 </a>
                 .
             </p>
-            <div css={tw`mt-8 sm:flex items-center justify-end`}>
-                <Button isSecondary onClick={() => setVisible(false)} css={tw`w-full sm:w-auto border-transparent`}>
+            <Footer>
+                <Button.Text type={'button'} onClick={() => setVisible(false)}>
                     Cancel
-                </Button>
-                <Button onClick={onAcceptEULA} css={tw`mt-4 sm:mt-0 sm:ml-4 w-full sm:w-auto`}>
+                </Button.Text>
+                <Button type={'button'} onClick={onAcceptEULA}>
                     I Accept
                 </Button>
-            </div>
+            </Footer>
         </Modal>
     );
 };

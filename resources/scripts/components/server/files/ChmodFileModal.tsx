@@ -55,7 +55,7 @@ const ModeInputWrap = styled.div`
     min-width: 0;
 `;
 
-const SymbolicBadge = styled.code`
+const SymbolicBadge = styled.span`
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -65,9 +65,11 @@ const SymbolicBadge = styled.code`
     border: 1px solid var(--luminol-border-subtle, transparent);
     border-radius: 8px;
     color: var(--luminol-text-secondary, #d4d4d4);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
     font-size: 12.5px;
-    letter-spacing: 0.04em;
+    font-weight: 500;
+    letter-spacing: 0.02em;
     white-space: nowrap;
 `;
 
@@ -157,10 +159,9 @@ const MatrixGrid = styled.div`
 
 const ColHead = styled.span`
     color: var(--luminol-text-muted, #8a8a8a);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    letter-spacing: -0.01em;
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -197,7 +198,8 @@ const CellPill = styled.label<{ $checked: boolean }>`
         ${(props) =>
             props.$checked ? 'rgba(var(--luminol-primary-rgb), 0.32)' : 'var(--luminol-border-subtle, transparent)'};
     color: ${(props) => (props.$checked ? 'var(--luminol-text, #ffffff)' : 'var(--luminol-text-muted, #a3a3a3)')};
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -221,10 +223,9 @@ const SpecialSection = styled.div`
 const SpecialTitle = styled.p`
     margin: 0 0 8px;
     color: var(--luminol-text-muted, #8a8a8a);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: -0.01em;
 `;
 
 const SpecialGrid = styled.div`

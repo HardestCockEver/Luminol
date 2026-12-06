@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useRef } from 'react';
-import { Shield, UserPlus } from 'lucide';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Search, Shield, UserPlus, X } from 'lucide';
 import styled from 'styled-components/macro';
 import { Subuser } from '@/state/server/subusers';
 import { Form, Formik } from 'formik';
@@ -82,21 +82,44 @@ const NoticeBanner = styled.div`
     line-height: 18px;
 `;
 
+const ToolbarBlock = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0 12px;
+`;
+
 const ToolbarRow = styled.div`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin: 16px 0 10px;
+`;
+
+const ToolbarTitleGroup = styled.div`
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 `;
 
 const ToolbarTitle = styled.span`
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--luminol-text-muted, #a3a3a3);
+    letter-spacing: -0.01em;
+    color: var(--luminol-text, #ededed);
+`;
+
+const TotalSelectedPill = styled.span<{ $active: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: ${(p) => (p.$active ? 'rgba(var(--luminol-primary-rgb), 0.16)' : 'var(--luminol-hover, #242424)')};
+    color: ${(p) => (p.$active ? 'var(--luminol-primary-light)' : 'var(--luminol-text-muted, #8a8a8a)')};
 `;
 
 const QuickButtons = styled.div`
@@ -106,36 +129,104 @@ const QuickButtons = styled.div`
 `;
 
 const MiniAction = styled.button`
-    padding: 5px 10px;
-    border-radius: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
     border: 1px solid var(--luminol-border-subtle, transparent);
     background: var(--luminol-hover, #1f1f1f);
     color: var(--luminol-text-secondary, #d4d4d4);
+    font-family: inherit;
     font-size: 12px;
+    font-weight: 500;
     line-height: 16px;
     cursor: pointer;
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 
     &:hover {
         background: var(--luminol-border-subtle, #2a2a2a);
+        border-color: var(--luminol-border, #383838);
         color: var(--luminol-text, #ffffff);
     }
 `;
 
-const CategoryDesc = styled.p`
-    margin: 0 0 10px;
-    font-size: 12.5px;
-    line-height: 18px;
-    color: var(--luminol-text-muted, #8f8f8f);
+const FilterInputWrap = styled.div`
+    position: relative;
+    display: flex;
+    align-items: center;
+`;
+
+const FilterIconSlot = styled.span`
+    position: absolute;
+    left: 11px;
+    display: inline-flex;
+    color: var(--luminol-text-muted, #8a8a8a);
+    pointer-events: none;
+`;
+
+const FilterInput = styled.input`
+    width: 100%;
+    height: 36px;
+    padding: 0 32px 0 34px;
+    border-radius: 8px;
+    border: 1px solid var(--luminol-border, #383838);
+    background: var(--luminol-control, #161616);
+    color: var(--luminol-text, #ededed);
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+
+    &::placeholder {
+        color: var(--luminol-text-muted, #787878);
+    }
+
+    &:hover {
+        border-color: rgba(var(--luminol-primary-rgb), 0.65);
+    }
+
+    &:focus {
+        border-color: var(--luminol-primary);
+        box-shadow: 0 0 0 3px rgba(var(--luminol-primary-rgb), 0.16);
+    }
+`;
+
+const ClearFilterBtn = styled.button`
+    position: absolute;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--luminol-text-muted, #8a8a8a);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--luminol-text, #ededed);
+        background: var(--luminol-hover, #242424);
+    }
+`;
+
+const EmptyFilterState = styled.div`
+    padding: 28px 16px;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px dashed var(--luminol-border-subtle, #2a2a2a);
+    color: var(--luminol-text-muted, #8a8a8a);
+    font-size: 13px;
 `;
 
 const PermissionsScroll = styled.div`
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-height: min(56vh, 480px);
+    max-height: min(54vh, 470px);
     overflow-y: auto;
     padding-right: 2px;
+    scrollbar-width: thin;
 `;
 
 const ModalFooter = styled.div`
@@ -162,6 +253,7 @@ const EditSubuserModal = ({ subuser }: Props) => {
     const permissions = useStoreState((state) => state.permissions.data);
     const loggedInPermissions = ServerContext.useStoreState((state) => state.server.permissions);
     const [canEditUser] = usePermissions(subuser ? ['user.update'] : ['user.create']);
+    const [filterQuery, setFilterQuery] = useState('');
 
     const editablePermissions = useDeepCompareMemo(() => {
         const cleaned = Object.keys(permissions).map((key) =>
@@ -181,6 +273,33 @@ const EditSubuserModal = ({ subuser }: Props) => {
         () => editablePermissions.filter((perm) => !perm.startsWith('websocket.')),
         [editablePermissions]
     );
+
+    const filteredCategories = useMemo(() => {
+        const q = filterQuery.trim().toLowerCase();
+        return Object.keys(permissions)
+            .filter((key) => key !== 'websocket')
+            .map((key) => {
+                const allKeys = Object.keys(permissions[key].keys);
+                const matchedKeys = !q
+                    ? allKeys
+                    : allKeys.filter((pkey) => {
+                          const desc = (permissions[key].keys[pkey] || '').toLowerCase();
+                          return (
+                              key.toLowerCase().includes(q) ||
+                              pkey.toLowerCase().includes(q) ||
+                              `${key}.${pkey}`.toLowerCase().includes(q) ||
+                              desc.includes(q)
+                          );
+                      });
+                return {
+                    key,
+                    description: permissions[key].description,
+                    allPerms: allKeys.map((pkey) => `${key}.${pkey}`),
+                    matchedKeys,
+                };
+            })
+            .filter((group) => group.matchedKeys.length > 0);
+    }, [permissions, filterQuery]);
 
     const submit = (values: Values) => {
         setPropOverrides({ showSpinnerOverlay: true });
@@ -264,51 +383,86 @@ const EditSubuserModal = ({ subuser }: Props) => {
                         />
                     )}
 
-                    <ToolbarRow>
-                        <ToolbarTitle>
-                            Permissions ({values.permissions.filter((p) => !p.startsWith('websocket.')).length}{' '}
-                            selected)
-                        </ToolbarTitle>
-                        {canEditUser && (
-                            <QuickButtons>
-                                <MiniAction
-                                    type={'button'}
-                                    data-luminol-ripple='false'
-                                    onClick={() => setFieldValue('permissions', visibleEditablePermissions)}
+                    <ToolbarBlock>
+                        <ToolbarRow>
+                            <ToolbarTitleGroup>
+                                <ToolbarTitle>Access Permissions</ToolbarTitle>
+                                <TotalSelectedPill
+                                    $active={values.permissions.some((p) => !p.startsWith('websocket.'))}
                                 >
-                                    Select All
-                                </MiniAction>
-                                <MiniAction
+                                    {values.permissions.filter((p) => !p.startsWith('websocket.')).length} /{' '}
+                                    {visibleEditablePermissions.length} selected
+                                </TotalSelectedPill>
+                            </ToolbarTitleGroup>
+                            {canEditUser && (
+                                <QuickButtons>
+                                    <MiniAction
+                                        type={'button'}
+                                        data-luminol-ripple='false'
+                                        onClick={() => setFieldValue('permissions', visibleEditablePermissions)}
+                                    >
+                                        Select All
+                                    </MiniAction>
+                                    <MiniAction
+                                        type={'button'}
+                                        data-luminol-ripple='false'
+                                        onClick={() => setFieldValue('permissions', [])}
+                                    >
+                                        Clear
+                                    </MiniAction>
+                                </QuickButtons>
+                            )}
+                        </ToolbarRow>
+                        <FilterInputWrap>
+                            <FilterIconSlot>
+                                <LuminolIcon icon={Search} size={14} reducedMotion={'always'} />
+                            </FilterIconSlot>
+                            <FilterInput
+                                type={'text'}
+                                value={filterQuery}
+                                onChange={(e) => setFilterQuery(e.currentTarget.value)}
+                                placeholder={'Filter permissions by name or description…'}
+                                aria-label={'Filter permissions'}
+                            />
+                            {filterQuery && (
+                                <ClearFilterBtn
                                     type={'button'}
-                                    data-luminol-ripple='false'
-                                    onClick={() => setFieldValue('permissions', [])}
+                                    onClick={() => setFilterQuery('')}
+                                    aria-label={'Clear permission filter'}
                                 >
-                                    Clear
-                                </MiniAction>
-                            </QuickButtons>
-                        )}
-                    </ToolbarRow>
+                                    <LuminolIcon icon={X} size={13} reducedMotion={'always'} />
+                                </ClearFilterBtn>
+                            )}
+                        </FilterInputWrap>
+                    </ToolbarBlock>
 
                     <PermissionsScroll>
-                        {Object.keys(permissions)
-                            .filter((key) => key !== 'websocket')
-                            .map((key) => (
+                        {filteredCategories.length === 0 ? (
+                            <EmptyFilterState>
+                                No permissions match &ldquo;{filterQuery.trim()}&rdquo;.
+                            </EmptyFilterState>
+                        ) : (
+                            filteredCategories.map((group) => (
                                 <PermissionTitleBox
-                                    key={`permission_${key}`}
-                                    title={key}
+                                    key={`permission_${group.key}`}
+                                    title={group.key}
+                                    description={group.description}
                                     isEditable={canEditUser}
-                                    permissions={Object.keys(permissions[key].keys).map((pkey) => `${key}.${pkey}`)}
+                                    permissions={group.matchedKeys.map((pkey) => `${group.key}.${pkey}`)}
                                 >
-                                    <CategoryDesc>{permissions[key].description}</CategoryDesc>
-                                    {Object.keys(permissions[key].keys).map((pkey) => (
+                                    {group.matchedKeys.map((pkey) => (
                                         <PermissionRow
-                                            key={`permission_${key}.${pkey}`}
-                                            permission={`${key}.${pkey}`}
-                                            disabled={!canEditUser || editablePermissions.indexOf(`${key}.${pkey}`) < 0}
+                                            key={`permission_${group.key}.${pkey}`}
+                                            permission={`${group.key}.${pkey}`}
+                                            disabled={
+                                                !canEditUser ||
+                                                editablePermissions.indexOf(`${group.key}.${pkey}`) < 0
+                                            }
                                         />
                                     ))}
                                 </PermissionTitleBox>
-                            ))}
+                            ))
+                        )}
                     </PermissionsScroll>
 
                     <ModalFooter>
@@ -327,4 +481,5 @@ const EditSubuserModal = ({ subuser }: Props) => {
 
 export default asModal<Props>({
     top: false,
+    maxWidth: '680px',
 })(EditSubuserModal);

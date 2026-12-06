@@ -18,6 +18,7 @@ export interface ModalProps extends RequiredModalProps {
     closeOnEscape?: boolean;
     closeOnBackground?: boolean;
     showSpinnerOverlay?: boolean;
+    maxWidth?: string;
 }
 
 const CLOSE_MS = 180;
@@ -85,9 +86,9 @@ export const ModalMask = styled.div<{ $closing?: boolean; $top?: boolean }>`
     }
 `;
 
-const Surface = styled.div<{ $closing: boolean; $account: boolean }>`
+const Surface = styled.div<{ $closing: boolean; $maxWidth?: string }>`
     position: relative;
-    width: min(560px, 100%);
+    width: min(${(props) => props.$maxWidth || '560px'}, 100%);
     margin: auto 0;
     padding: 20px;
     box-sizing: border-box;
@@ -96,7 +97,7 @@ const Surface = styled.div<{ $closing: boolean; $account: boolean }>`
     border-radius: 12px;
     box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
     color: var(--luminol-text, #ededed);
-    font-family: ${(props) => (props.$account ? 'var(--luminol-ui-font, system-ui, sans-serif)' : 'inherit')};
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
     backface-visibility: hidden;
     will-change: transform, opacity;
     animation: ${(props) =>
@@ -146,6 +147,7 @@ const Modal: React.FC<ModalProps> = ({
     closeOnEscape = true,
     closeOnBackground = true,
     showSpinnerOverlay,
+    maxWidth,
     top = true,
     onDismissed,
     children,
@@ -243,7 +245,7 @@ const Modal: React.FC<ModalProps> = ({
                 role={'dialog'}
                 aria-modal={'true'}
                 $closing={closing}
-                $account={accountAppearance}
+                $maxWidth={maxWidth}
                 className={'luminol-modal'}
             >
                 {canClose && (

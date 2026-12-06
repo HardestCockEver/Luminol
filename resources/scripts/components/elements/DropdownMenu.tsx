@@ -97,9 +97,23 @@ const MenuSurface = styled.div<{ $ready: boolean; $closing: boolean; $upward: bo
     }
     background: var(--luminol-elevated, #1c1c1c);
     border: 1px solid var(--luminol-border-subtle, #2e2e2e);
-    border-radius: 8px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+    border-radius: 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
     transform-origin: ${(props) => (props.$upward ? 'bottom right' : 'top right')};
+
+    html[data-luminol-mode='light'] && {
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+    }
+
+    html[data-luminol-glass='on'] && {
+        background: var(--luminol-glass-bg);
+        border: 0;
+        border-radius: 11px;
+        box-shadow: var(--luminol-glass-shadow);
+        -webkit-backdrop-filter: var(--luminol-glass-filter);
+        backdrop-filter: var(--luminol-glass-filter);
+    }
     opacity: ${(props) => (props.$ready ? 1 : 0)};
     pointer-events: ${(props) => (!props.$ready || props.$closing ? 'none' : 'auto')};
     will-change: transform, opacity;
@@ -128,6 +142,8 @@ const MenuSurface = styled.div<{ $ready: boolean; $closing: boolean; $upward: bo
 `;
 
 export const DropdownButtonRow = styled.button<{ danger?: boolean }>`
+    --dropdown-hover-bg: ${(props) =>
+        props.danger ? 'var(--luminol-danger-bg, rgba(244, 63, 94, 0.14))' : 'var(--luminol-hover, #262626)'};
     position: relative;
     display: flex;
     align-items: center;
@@ -136,17 +152,23 @@ export const DropdownButtonRow = styled.button<{ danger?: boolean }>`
     min-height: 34px;
     padding: 6px 10px;
     color: ${(props) => (props.danger ? 'var(--luminol-danger-text, #f87171)' : 'var(--luminol-text, #e5e5e5)')};
+    font-family: inherit;
     font-size: 13px;
-    font-weight: 400;
+    font-weight: 450;
     line-height: 18px;
     text-align: left;
     white-space: nowrap;
     background: transparent;
     border: 0;
-    border-radius: 5px;
+    border-radius: 7px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: color 120ms ease, background-color 120ms ease;
+
+    html[data-luminol-glass='on'] && {
+        --dropdown-hover-bg: ${(props) =>
+            props.danger ? 'var(--luminol-danger-bg, rgba(244, 63, 94, 0.16))' : 'var(--luminol-glass-hover)'};
+    }
 
     svg {
         flex: none;
@@ -158,8 +180,7 @@ export const DropdownButtonRow = styled.button<{ danger?: boolean }>`
     &:hover,
     &:focus-visible {
         color: ${(props) => (props.danger ? 'var(--luminol-danger-text, #fda4af)' : 'var(--luminol-text, #ffffff)')};
-        background: ${(props) =>
-            props.danger ? 'var(--luminol-danger-bg, rgba(244, 63, 94, 0.14))' : 'var(--luminol-hover, #262626)'};
+        background: var(--dropdown-hover-bg);
         outline: none;
 
         svg {
@@ -171,8 +192,12 @@ export const DropdownButtonRow = styled.button<{ danger?: boolean }>`
 
 export const DropdownDivider = styled.div`
     height: 1px;
-    margin: 4px -4px;
+    margin: 4px 2px;
     background: var(--luminol-border-subtle, #2a2a2a);
+
+    html[data-luminol-glass='on'] && {
+        background: var(--luminol-glass-divider);
+    }
 `;
 
 export interface DropdownMenuHandle {

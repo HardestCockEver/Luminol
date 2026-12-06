@@ -21,11 +21,10 @@ const Panel = styled.div`
 
 const PanelHeader = styled.div`
     padding: 8px 12px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--luminol-text-muted, #9ca3af);
+    letter-spacing: -0.01em;
+    color: var(--luminol-text, #ededed);
     background: var(--luminol-hover, #202020);
     border-bottom: 1px solid var(--luminol-border-subtle, transparent);
 `;
@@ -45,13 +44,15 @@ const Row = styled.div`
     }
 `;
 
-const Expr = styled.code`
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+const Expr = styled.span`
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
     color: var(--luminol-text, #f0f0f0);
     background: var(--luminol-hover, #202020);
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 11.5px;
+    padding: 1.5px 6.5px;
+    border-radius: 5px;
+    font-size: 12px;
 `;
 
 const Desc = styled.span`

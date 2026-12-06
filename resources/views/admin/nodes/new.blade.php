@@ -57,7 +57,9 @@
                     <div class="form-group">
                         <label for="pFQDN" class="form-label">FQDN</label>
                         <input type="text" name="fqdn" id="pFQDN" class="form-control" value="{{ old('fqdn') }}"/>
-                        <p class="text-muted small">Please enter domain name (e.g <code>node.example.com</code>) to be used for connecting to the daemon. An IP address may be used <em>only</em> if you are not using SSL for this node.</p>
+                        <p class="text-muted small">Please enter domain name (e.g <code>node.example.com</code>) to be used for connecting to the daemon. An IP address may be used <em>only</em> if you are not using SSL for this node.
+                            <a tabindex="0" role="button" class="lm-popover-trigger" data-toggle="popover" data-trigger="focus" data-container="body" data-placement="top" title="Why do I need a FQDN?" data-content="In order to secure communications between your server and this node we use SSL. We cannot generate an SSL certificate for IP Addresses, and as such you will need to provide a FQDN.">Why?</a>
+                        </p>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Communicate Over SSL</label>

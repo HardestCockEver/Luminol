@@ -35,8 +35,9 @@ module.exports = {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],
-                header: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
+                sans: ['var(--luminol-ui-font)', '"Geist Variable"', 'Geist', '"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],
+                header: ['var(--luminol-ui-font)', '"Geist Variable"', 'Geist', '"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
+                mono: ['var(--luminol-code-font)', '"JetBrains Mono Variable"', '"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
             },
             colors: {
                 black: withLuminolVar('--luminol-gray-950'),

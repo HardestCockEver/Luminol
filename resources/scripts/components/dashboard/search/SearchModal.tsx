@@ -22,14 +22,22 @@ interface Values {
 }
 
 const ServerResult = styled(Link)`
-    ${tw`flex items-center bg-neutral-900 p-4 rounded border-l-4 border-neutral-900 no-underline transition-all duration-150`};
+    display: flex;
+    align-items: center;
+    padding: 11px 13px;
+    border-radius: 8px;
+    background: var(--luminol-hover, #1a1a1a);
+    border: 1px solid var(--luminol-border-subtle, #2a2a2a);
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
 
     &:hover {
-        ${tw`shadow border-cyan-500`};
+        background: var(--luminol-border-subtle, #242424);
+        border-color: rgba(var(--luminol-primary-rgb), 0.45);
     }
 
     &:not(:last-of-type) {
-        ${tw`mb-2`};
+        margin-bottom: 8px;
     }
 `;
 

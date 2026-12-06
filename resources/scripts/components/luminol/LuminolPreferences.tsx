@@ -45,9 +45,9 @@ export const DEFAULT_PREFERENCES: LuminolPreferencesState = {
     highContrast: 'off',
     keepErrorsUntilDismissed: true,
     chatWidth: 'default',
-    uiFont: 'inter',
+    uiFont: 'geist',
     uiFontSize: 13,
-    editorFont: 'system',
+    editorFont: 'jetbrains-mono',
     editorFontSize: 13,
     editorLineWrap: true,
 };
@@ -56,13 +56,13 @@ const STORAGE_KEY = 'luminol:preferences:v1';
 
 export const resolveUiFontStack = (uiFont: LuminolUiFontSetting): string => {
     switch (uiFont) {
-        case 'geist':
-            return "'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', sans-serif";
+        case 'inter':
+            return "'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
         case 'system':
             return "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        case 'inter':
+        case 'geist':
         default:
-            return "'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+            return "'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', sans-serif";
     }
 };
 

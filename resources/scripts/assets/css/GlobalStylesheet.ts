@@ -4,13 +4,13 @@ import colors from '@/assets/luminol-colors.json';
 // Inter Variable (weight axis) with latin, latin-ext and vietnamese subsets, loaded per unicode-range.
 import '@fontsource-variable/inter/wght.css';
 
-const fontStack = "var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif)";
+const fontStack = "var(--luminol-ui-font, 'Geist Variable', Geist, 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif)";
 
 export default createGlobalStyle`
     :root {
-        --luminol-ui-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --luminol-ui-font: 'Geist Variable', Geist, 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
         --luminol-ui-font-size: 13px;
-        --luminol-code-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+        --luminol-code-font: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
         --luminol-code-font-size: 13px;
         --luminol-chat-max-width: 620px;
         --luminol-primary: ${colors.accent[500]};
@@ -222,6 +222,7 @@ export default createGlobalStyle`
 
     html {
         scrollbar-gutter: stable;
+        font-family: ${fontStack};
     }
 
     html, body, #app {
@@ -243,8 +244,24 @@ export default createGlobalStyle`
         margin: 0;
     }
 
+    textarea, select, input, button, label, .ant-input, .ant-select, .ant-btn, .ant-typography, .luminol-modal, .luminol-dialog {
+        font-family: ${fontStack};
+    }
+
     textarea, select, input, button, button:focus, button:focus-visible {
         outline: none;
+    }
+
+    .input-help {
+        margin: 6px 0 0;
+        font-family: ${fontStack};
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--luminol-text-muted);
+    }
+
+    .input-help.error {
+        color: var(--luminol-danger-text);
     }
 
     a,

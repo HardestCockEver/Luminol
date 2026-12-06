@@ -82,7 +82,7 @@ const Card = styled.div<{ $closing: boolean; $account: boolean }>`
     border-radius: 12px;
     box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
     color: var(--luminol-text, #ededed);
-    font-family: ${(props) => (props.$account ? 'var(--luminol-ui-font, system-ui, sans-serif)' : 'inherit')};
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
     backface-visibility: hidden;
     will-change: transform, opacity;
     animation: ${(props) =>

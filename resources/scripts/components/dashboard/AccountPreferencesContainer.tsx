@@ -501,15 +501,15 @@ const CHAT_WIDTH_OPTIONS: SelectOption[] = [
 ];
 
 const UI_FONT_OPTIONS: SelectOption[] = [
-    { value: 'inter', label: 'Inter' },
     { value: 'geist', label: 'Geist' },
+    { value: 'inter', label: 'Inter' },
     { value: 'system', label: 'System' },
 ];
 
 const EDITOR_FONT_OPTIONS: SelectOption[] = [
-    { value: 'system', label: 'System' },
-    { value: 'roboto-mono', label: 'Roboto Mono' },
     { value: 'jetbrains-mono', label: 'JetBrains Mono' },
+    { value: 'roboto-mono', label: 'Roboto Mono' },
+    { value: 'system', label: 'System' },
 ];
 
 const hasAnyCustomSetting = (prefs: LuminolPreferencesState): boolean =>

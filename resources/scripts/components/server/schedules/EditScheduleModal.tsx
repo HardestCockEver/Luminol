@@ -114,18 +114,19 @@ const CronTopBar = styled.div`
 `;
 
 const CronTitle = styled.span`
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--luminol-text-secondary, #d4d4d4);
+    letter-spacing: -0.01em;
+    color: var(--luminol-text, #ededed);
 `;
 
-const CronPreview = styled.code`
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12px;
-    padding: 2px 8px;
-    border-radius: 5px;
+const CronPreview = styled.span`
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 2.5px 9px;
+    border-radius: 6px;
     background: var(--luminol-surface, #242424);
     border: 1px solid var(--luminol-border-subtle, transparent);
     color: var(--luminol-primary-light);
@@ -148,6 +149,8 @@ const PresetChip = styled.button<{ $active?: boolean }>`
         props.$active ? 'rgba(var(--luminol-primary-rgb), 0.2)' : 'var(--luminol-surface, #242424)'};
     color: ${(props) => (props.$active ? 'var(--luminol-text, #ffffff)' : 'var(--luminol-text-secondary, #bdbdbd)')};
     font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     line-height: 16px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

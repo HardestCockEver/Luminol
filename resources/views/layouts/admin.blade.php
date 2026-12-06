@@ -1288,7 +1288,8 @@
                     function hydrateCurrentPage() {
                         var container = document.getElementById('lmPageContainer');
                         harvestAdminFlashes(container);
-                        $('[data-toggle="tooltip"]').tooltip();
+                        $('[data-toggle="tooltip"]').tooltip({ container: 'body' });
+                        $('[data-toggle="popover"]').popover({ container: 'body', placement: 'top' });
                         _rawSetTimeout(function () {
                             upgradePageSelects(container);
                             upgradePageGliders(container);
@@ -1306,7 +1307,7 @@
                         pageXhrs.clear();
 
                         closeActiveSelectDropdown();
-                        $('.tooltip').remove();
+                        $('.tooltip, .popover').remove();
                         $('.select2-container--open').each(function () {
                             try { $(this).prev('select').select2('close'); } catch (e) {}
                         });

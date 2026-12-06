@@ -146,13 +146,12 @@ const IconBox = styled.div<{ $locked?: boolean }>`
 const Badge = styled.span<{ $tone: 'danger' | 'pending' }>`
     display: inline-flex;
     align-items: center;
-    padding: 1px 6px;
+    padding: 1px 7px;
     border-radius: 5px;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 15px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    letter-spacing: -0.01em;
     background: ${(props) =>
         props.$tone === 'danger' ? 'var(--luminol-danger-bg, rgba(239, 68, 68, 0.16))' : 'rgba(245, 158, 11, 0.15)'};
     color: ${(props) => (props.$tone === 'danger' ? 'var(--luminol-danger-text, #fca5a5)' : '#d97706')};
@@ -299,7 +298,7 @@ export default ({ backup, className }: Props) => {
                 >
                     {formatDistanceToNow(backup.createdAt, { includeSeconds: true, addSuffix: true })}
                 </p>
-                <p className={'text-[10px] text-neutral-500 uppercase tracking-wider mt-0.5'}>Created</p>
+                <p className={'text-xs text-neutral-500 mt-0.5'}>Created</p>
             </div>
             <Can action={['backup.download', 'backup.restore', 'backup.delete']} matchAny>
                 <div className={'mt-3 md:mt-0 ml-4'}>

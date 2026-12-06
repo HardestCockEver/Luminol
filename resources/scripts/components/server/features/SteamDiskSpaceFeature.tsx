@@ -1,12 +1,59 @@
 import React, { useEffect, useState } from 'react';
+import { HardDrive } from 'lucide';
+import styled from 'styled-components/macro';
 import { ServerContext } from '@/state/server';
 import Modal from '@/components/elements/Modal';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Button } from '@/components/elements/button/index';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import useFlash from '@/plugins/useFlash';
 import { SocketEvent } from '@/components/server/events';
 import { useStoreState } from 'easy-peasy';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+
+const Header = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin: 0 28px 14px 0;
+    border-bottom: 1px solid var(--luminol-border-subtle, #1f1f1f);
+
+    h2 {
+        margin: 0;
+        color: var(--luminol-text, #f0f0f0);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    p {
+        margin: 3px 0 0;
+        color: var(--luminol-text-muted, #9ca3af);
+        font-size: 13px;
+        line-height: 18px;
+    }
+`;
+
+const HeaderIcon = styled.div`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 8px;
+    background: rgba(244, 63, 94, 0.14);
+    color: #fb7185;
+`;
+
+const Footer = styled.div`
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--luminol-border-subtle, #1f1f1f);
+`;
 
 const SteamDiskSpaceFeature = () => {
     const [visible, setVisible] = useState(false);
@@ -46,41 +93,40 @@ const SteamDiskSpaceFeature = () => {
             closeOnBackground={false}
             showSpinnerOverlay={loading}
         >
+            <Header>
+                <HeaderIcon>
+                    <LuminolIcon icon={HardDrive} size={17} reducedMotion={'always'} />
+                </HeaderIcon>
+                <div>
+                    <h2>Out of Available Disk Space</h2>
+                    <p>Not enough free storage remains to complete installation or updates.</p>
+                </div>
+            </Header>
             <FlashMessageRender key={'feature:steamDiskSpace'} css={tw`mb-4`} />
             {isAdmin ? (
                 <>
-                    <div css={tw`mt-4 sm:flex items-center`}>
-                        <h2 css={tw`text-2xl mb-4 text-neutral-100 `}>Out of available disk space...</h2>
-                    </div>
-                    <p css={tw`mt-4`}>
-                        This server has run out of available disk space and cannot complete the install or update
-                        process.
+                    <p css={tw`text-sm`}>
+                        Ensure the machine has enough disk space by running{' '}
+                        <code css={tw`font-mono bg-neutral-900 rounded py-0.5 px-1.5`}>df -h</code> on the host node.
+                        Delete unused files or expand storage to resolve this issue.
                     </p>
-                    <p css={tw`mt-4`}>
-                        Ensure the machine has enough disk space by typing{' '}
-                        <code css={tw`font-mono bg-neutral-900 rounded py-1 px-2`}>df -h</code> on the machine hosting
-                        this server. Delete files or increase the available disk space to resolve the issue.
-                    </p>
-                    <div css={tw`mt-8 sm:flex items-center justify-end`}>
-                        <Button onClick={() => setVisible(false)} css={tw`w-full sm:w-auto border-transparent`}>
+                    <Footer>
+                        <Button type={'button'} onClick={() => setVisible(false)}>
                             Close
                         </Button>
-                    </div>
+                    </Footer>
                 </>
             ) : (
                 <>
-                    <div css={tw`mt-4 sm:flex items-center`}>
-                        <h2 css={tw`text-2xl mb-4 text-neutral-100`}>Out of available disk space...</h2>
-                    </div>
-                    <p css={tw`mt-4`}>
+                    <p css={tw`text-sm`}>
                         This server has run out of available disk space and cannot complete the install or update
-                        process. Please get in touch with the administrator(s) and inform them of disk space issues.
+                        process. Please contact the administrator(s) regarding node disk space.
                     </p>
-                    <div css={tw`mt-8 sm:flex items-center justify-end`}>
-                        <Button onClick={() => setVisible(false)} css={tw`w-full sm:w-auto border-transparent`}>
+                    <Footer>
+                        <Button type={'button'} onClick={() => setVisible(false)}>
                             Close
                         </Button>
-                    </div>
+                    </Footer>
                 </>
             )}
         </Modal>

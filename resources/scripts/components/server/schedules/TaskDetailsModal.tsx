@@ -1,4 +1,6 @@
 import React, { useContext, useEffect } from 'react';
+import { ListTodo } from 'lucide';
+import styled from 'styled-components/macro';
 import { Schedule, Task } from '@/api/server/schedules/getServerSchedules';
 import { Field as FormikField, Form, Formik, FormikHelpers, useField } from 'formik';
 import { ServerContext } from '@/state/server';
@@ -17,6 +19,47 @@ import Select from '@/components/elements/Select';
 import ModalContext from '@/context/ModalContext';
 import asModal from '@/hoc/asModal';
 import FormikSwitch from '@/components/elements/FormikSwitch';
+import { LuminolIcon } from '@/components/luminol/LuminolTheme';
+
+const ModalHeader = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin: 0 28px 16px 0;
+    border-bottom: 1px solid var(--luminol-border-subtle, #1f1f1f);
+`;
+
+const HeaderIcon = styled.div`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 8px;
+    background: rgba(var(--luminol-primary-rgb), 0.14);
+    color: var(--luminol-primary);
+`;
+
+const HeaderText = styled.div`
+    min-width: 0;
+
+    h2 {
+        margin: 0;
+        color: var(--luminol-text, #f0f0f0);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    p {
+        margin: 3px 0 0;
+        color: var(--luminol-text-muted, #9ca3af);
+        font-size: 13px;
+        line-height: 18px;
+    }
+`;
 
 interface Props {
     schedule: Schedule;
@@ -118,8 +161,16 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
         >
             {({ isSubmitting, values }) => (
                 <Form css={tw`m-0`}>
+                    <ModalHeader>
+                        <HeaderIcon>
+                            <LuminolIcon icon={ListTodo} size={17} reducedMotion={'always'} />
+                        </HeaderIcon>
+                        <HeaderText>
+                            <h2>{task ? 'Edit Task' : 'Create Task'}</h2>
+                            <p>Configure an automated command, power action, or backup step for this schedule.</p>
+                        </HeaderText>
+                    </ModalHeader>
                     <FlashMessageRender byKey={'schedule:task'} css={tw`mb-4`} />
-                    <h2 css={tw`text-xl font-semibold mb-5`}>{task ? 'Edit Task' : 'Create Task'}</h2>
                     <div css={tw`grid grid-cols-1 sm:grid-cols-2 gap-4`}>
                         <div>
                             <Label>Action</Label>

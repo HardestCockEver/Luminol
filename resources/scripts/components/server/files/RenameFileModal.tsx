@@ -48,14 +48,14 @@ const LocationPreview = styled.p`
     border: 1px solid var(--luminol-border-subtle, transparent);
     border-radius: 6px;
     color: var(--luminol-text-muted, #a3a3a3);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12px;
+    font-family: var(--luminol-ui-font, 'Geist Variable', Geist, system-ui, sans-serif);
+    font-size: 12.5px;
     line-height: 18px;
     overflow-wrap: anywhere;
 
     strong {
         color: var(--luminol-text, #d4d4d4);
-        font-family: var(--luminol-font, Inter, system-ui, sans-serif);
+        font-family: inherit;
         font-weight: 500;
     }
 `;

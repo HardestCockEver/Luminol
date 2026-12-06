@@ -37,13 +37,13 @@ export default ({ subuser }: Props) => {
                     />
                     &nbsp;
                 </p>
-                <p css={tw`text-2xs text-neutral-500 uppercase hidden md:block`}>2FA Enabled</p>
+                <p css={tw`text-xs text-neutral-500 hidden md:block mt-0.5`}>2FA</p>
             </div>
-            <div css={tw`ml-4 hidden md:block`}>
-                <p css={tw`font-medium text-center`}>
+            <div css={tw`ml-4 hidden md:block`} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                <p css={tw`font-medium text-center text-sm`}>
                     {subuser.permissions.filter((permission) => permission !== 'websocket.connect').length}
                 </p>
-                <p css={tw`text-2xs text-neutral-500 uppercase`}>Permissions</p>
+                <p css={tw`text-xs text-neutral-500 mt-0.5`}>Permissions</p>
             </div>
             {subuser.uuid !== uuid && (
                 <>
