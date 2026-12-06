@@ -59,6 +59,10 @@ const Backdrop = styled.div<{ $open: boolean }>`
     html[data-luminol-glass='on'] & {
         background: rgba(0, 0, 0, 0.18);
     }
+
+    html[data-luminol-mode='light'][data-luminol-glass='on'] & {
+        background: rgba(15, 23, 42, 0.1);
+    }
 `;
 
 const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`
@@ -277,6 +281,10 @@ const CompactOnlineDot = styled.span`
     html[data-luminol-glass='on'] & {
         border: 0;
         box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-luminol-mode='light'][data-luminol-glass='on'] & {
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
     }
 `;
 

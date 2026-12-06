@@ -451,11 +451,12 @@ const GlassConfirmBtn = styled.button<{ $primary?: boolean }>`
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
-    background: ${(p) => (p.$primary ? 'var(--luminol-primary)' : 'rgba(255, 255, 255, 0.09)')};
+    background: ${(p) => (p.$primary ? 'var(--luminol-primary)' : 'var(--luminol-glass-hover, rgba(255, 255, 255, 0.08))')};
     color: ${(p) => (p.$primary ? 'var(--luminol-on-primary, #06101f)' : 'var(--luminol-text, #f0f0f0)')};
 
     &:hover {
-        background: ${(p) => (p.$primary ? 'var(--luminol-primary-hover)' : 'rgba(255, 255, 255, 0.15)')};
+        background: ${(p) =>
+            p.$primary ? 'var(--luminol-primary-hover)' : 'var(--luminol-glass-active, rgba(255, 255, 255, 0.13))'};
     }
 
     &:active {
@@ -463,12 +464,7 @@ const GlassConfirmBtn = styled.button<{ $primary?: boolean }>`
     }
 
     html[data-luminol-mode='light'] & {
-        background: ${(p) => (p.$primary ? 'var(--luminol-primary)' : 'rgba(15, 23, 42, 0.07)')};
-        color: ${(p) => (p.$primary ? '#ffffff' : '#17171a')};
-
-        &:hover {
-            background: ${(p) => (p.$primary ? 'var(--luminol-primary-hover)' : 'rgba(15, 23, 42, 0.12)')};
-        }
+        color: ${(p) => (p.$primary ? '#ffffff' : 'var(--luminol-text, #17171a)')};
     }
 `;
 

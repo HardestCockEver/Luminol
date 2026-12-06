@@ -111,6 +111,10 @@ const Backdrop = styled.div<{ $open: boolean }>`
     html[data-luminol-glass='on'] & {
         background: rgba(0, 0, 0, 0.18);
     }
+
+    html[data-luminol-mode='light'][data-luminol-glass='on'] & {
+        background: rgba(15, 23, 42, 0.1);
+    }
 `;
 
 const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`

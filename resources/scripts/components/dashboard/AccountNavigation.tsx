@@ -97,16 +97,16 @@ const Island = styled.nav<{ $count: number }>`
     }
 
     html[data-luminol-glass='on'] & {
-        --island-active-bg: rgba(255, 255, 255, 0.13);
-        background: var(--luminol-glass-bg, rgba(28, 28, 33, 0.56));
+        --island-active-bg: var(--luminol-glass-active, rgba(255, 255, 255, 0.115));
+        background: var(--luminol-glass-bg, rgba(32, 32, 32, 0.48));
         border: 0 !important;
-        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.52));
-        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
-        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.46));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(180%) brightness(1.06));
+        backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(180%) brightness(1.06));
     }
 
     html[data-luminol-mode='light'][data-luminol-glass='on'] & {
-        --island-active-bg: rgba(24, 24, 27, 0.88);
+        --island-active-bg: var(--luminol-glass-active, rgba(15, 23, 42, 0.1));
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -149,7 +149,7 @@ const SelectionFill = styled.span`
 
     html[data-luminol-glass='on'] & {
         border: 0;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+        box-shadow: none;
     }
 `;
 
@@ -252,6 +252,20 @@ const Destination = styled(NavLink)<{ $selected: boolean }>`
         display: inline;
         white-space: nowrap;
         color: ${(props) => (props.$selected ? '#ffffff !important' : 'inherit')};
+    }
+
+    html[data-luminol-mode='light'][data-luminol-glass='on'] & {
+        color: ${(props) => (props.$selected ? 'var(--luminol-text) !important' : 'var(--luminol-text-secondary)')};
+
+        &:visited,
+        &:hover,
+        &:focus,
+        &:focus-visible,
+        &:active,
+        .full-label,
+        .compact-label {
+            color: ${(props) => (props.$selected ? 'var(--luminol-text) !important' : 'inherit')};
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {

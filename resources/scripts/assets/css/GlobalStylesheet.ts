@@ -45,26 +45,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 32, 32, 32;
         --luminol-gray-900: 28, 28, 28;
         --luminol-gray-950: 20, 20, 20;
-        --luminol-glass-bg: linear-gradient(
-                145deg,
-                rgba(255, 255, 255, 0.115) 0%,
-                rgba(255, 255, 255, 0.05) 52%,
-                rgba(255, 255, 255, 0.08) 100%
-            ),
-            rgba(22, 24, 30, 0.24);
-        --luminol-glass-sidebar-bg: linear-gradient(
-                165deg,
-                rgba(255, 255, 255, 0.1) 0%,
-                rgba(255, 255, 255, 0.042) 55%,
-                rgba(255, 255, 255, 0.07) 100%
-            ),
-            rgba(20, 22, 28, 0.25);
-        --luminol-glass-hover: rgba(255, 255, 255, 0.095);
-        --luminol-glass-active: rgba(255, 255, 255, 0.145);
-        --luminol-glass-divider: rgba(255, 255, 255, 0.09);
-        --luminol-glass-shadow: 0 24px 54px rgba(0, 0, 0, 0.44), 0 4px 14px rgba(0, 0, 0, 0.26);
-        --luminol-glass-sidebar-shadow: 16px 0 44px rgba(0, 0, 0, 0.26);
-        --luminol-glass-filter: blur(14px) saturate(195%) brightness(1.26);
+        --luminol-glass-bg: rgba(32, 32, 32, 0.48);
+        --luminol-glass-sidebar-bg: rgba(23, 23, 23, 0.52);
+        --luminol-glass-hover: rgba(255, 255, 255, 0.07);
+        --luminol-glass-active: rgba(255, 255, 255, 0.115);
+        --luminol-glass-divider: rgba(255, 255, 255, 0.08);
+        --luminol-glass-shadow: 0 24px 54px rgba(0, 0, 0, 0.46), 0 4px 14px rgba(0, 0, 0, 0.28);
+        --luminol-glass-sidebar-shadow: 16px 0 44px rgba(0, 0, 0, 0.28);
+        --luminol-glass-filter: blur(14px) saturate(180%) brightness(1.06);
         color-scheme: dark;
     }
 
@@ -113,26 +101,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 14, 14, 14;
         --luminol-gray-900: 9, 9, 9;
         --luminol-gray-950: 0, 0, 0;
-        --luminol-glass-bg: linear-gradient(
-                145deg,
-                rgba(255, 255, 255, 0.13) 0%,
-                rgba(255, 255, 255, 0.055) 52%,
-                rgba(255, 255, 255, 0.09) 100%
-            ),
-            rgba(16, 18, 24, 0.2);
-        --luminol-glass-sidebar-bg: linear-gradient(
-                165deg,
-                rgba(255, 255, 255, 0.115) 0%,
-                rgba(255, 255, 255, 0.048) 55%,
-                rgba(255, 255, 255, 0.078) 100%
-            ),
-            rgba(14, 16, 22, 0.22);
-        --luminol-glass-hover: rgba(255, 255, 255, 0.1);
-        --luminol-glass-active: rgba(255, 255, 255, 0.15);
-        --luminol-glass-divider: rgba(255, 255, 255, 0.09);
-        --luminol-glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.48);
-        --luminol-glass-sidebar-shadow: 16px 0 48px rgba(0, 0, 0, 0.56);
-        --luminol-glass-filter: blur(14px) saturate(200%) brightness(1.35);
+        --luminol-glass-bg: rgba(6, 6, 6, 0.46);
+        --luminol-glass-sidebar-bg: rgba(0, 0, 0, 0.48);
+        --luminol-glass-hover: rgba(255, 255, 255, 0.065);
+        --luminol-glass-active: rgba(255, 255, 255, 0.105);
+        --luminol-glass-divider: rgba(255, 255, 255, 0.07);
+        --luminol-glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.84), 0 4px 14px rgba(0, 0, 0, 0.58);
+        --luminol-glass-sidebar-shadow: 16px 0 48px rgba(0, 0, 0, 0.68);
+        --luminol-glass-filter: blur(14px) saturate(180%) brightness(1.06);
         color-scheme: dark;
     }
 
@@ -190,24 +166,14 @@ export default createGlobalStyle`
         --luminol-gray-800: 244, 244, 248;
         --luminol-gray-900: 236, 236, 242;
         --luminol-gray-950: 245, 245, 247;
-        --luminol-glass-bg: linear-gradient(
-            145deg,
-            rgba(255, 255, 255, 0.56) 0%,
-            rgba(255, 255, 255, 0.34) 55%,
-            rgba(255, 255, 255, 0.46) 100%
-        );
-        --luminol-glass-sidebar-bg: linear-gradient(
-            165deg,
-            rgba(255, 255, 255, 0.58) 0%,
-            rgba(255, 255, 255, 0.36) 55%,
-            rgba(255, 255, 255, 0.48) 100%
-        );
-        --luminol-glass-hover: rgba(15, 23, 42, 0.065);
-        --luminol-glass-active: rgba(15, 23, 42, 0.105);
-        --luminol-glass-divider: rgba(15, 23, 42, 0.075);
+        --luminol-glass-bg: rgba(255, 255, 255, 0.56);
+        --luminol-glass-sidebar-bg: rgba(250, 250, 252, 0.58);
+        --luminol-glass-hover: rgba(15, 23, 42, 0.06);
+        --luminol-glass-active: rgba(15, 23, 42, 0.1);
+        --luminol-glass-divider: rgba(15, 23, 42, 0.08);
         --luminol-glass-shadow: 0 20px 48px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
         --luminol-glass-sidebar-shadow: 14px 0 38px rgba(15, 23, 42, 0.07);
-        --luminol-glass-filter: blur(14px) saturate(185%) brightness(1.02);
+        --luminol-glass-filter: blur(14px) saturate(180%) brightness(1.02);
         color-scheme: light;
     }
 
