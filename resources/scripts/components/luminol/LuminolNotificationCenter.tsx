@@ -14,7 +14,7 @@ const EXIT_MS = 185;
 const cardEnter = keyframes`
     from {
         opacity: 0;
-        transform: translate3d(0, 7px, 0) scale(0.93);
+        transform: translate3d(0, 10px, 0) scale(0.96);
     }
     to {
         opacity: 1;
@@ -29,7 +29,7 @@ const cardExit = keyframes`
     }
     to {
         opacity: 0;
-        transform: translate3d(0, -5px, 0) scale(0.95);
+        transform: translate3d(0, 6px, 0) scale(0.96);
     }
 `;
 
@@ -51,16 +51,17 @@ const drawStroke = keyframes`
     }
 `;
 
-const CenterViewport = styled.div`
+const CornerViewport = styled.div`
     position: fixed;
-    inset: 0;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 1400;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-end;
+    justify-content: flex-end;
     gap: 10px;
-    padding: 20px;
+    max-width: calc(100vw - 32px);
     pointer-events: none;
     font-family: var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, sans-serif);
 `;
@@ -435,7 +436,7 @@ const LuminolNotificationCenter: React.FC = () => {
     }
 
     return createPortal(
-        <CenterViewport>
+        <CornerViewport>
             {entries.map((entry) => (
                 <NotificationItem
                     key={entry.flash.id}
@@ -445,7 +446,7 @@ const LuminolNotificationCenter: React.FC = () => {
                     onRequestDismiss={handleRequestDismiss}
                 />
             ))}
-        </CenterViewport>,
+        </CornerViewport>,
         document.body
     );
 };

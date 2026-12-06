@@ -3679,18 +3679,19 @@ html[data-luminol-mode='light'] .sweet-alert {
 }
 
 /* ==========================================================================
-   Centered Compact Horizontal Notifications (Khung bé ngang + Quantum-glass)
+   Bottom-Right Compact Horizontal Notifications (Khung bé ngang + Quantum-glass)
    ========================================================================== */
 .lm-toast-center {
     position: fixed;
-    inset: 0;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 1400;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-end;
+    justify-content: flex-end;
     gap: 10px;
-    padding: 20px;
+    max-width: calc(100vw - 32px);
     pointer-events: none;
     font-family: var(--luminol-ui-font);
 }
@@ -3698,7 +3699,7 @@ html[data-luminol-mode='light'] .sweet-alert {
 @keyframes lmNotifEnter {
     from {
         opacity: 0;
-        transform: translate3d(0, 7px, 0) scale(0.93);
+        transform: translate3d(0, 10px, 0) scale(0.96);
     }
     to {
         opacity: 1;
@@ -3713,7 +3714,7 @@ html[data-luminol-mode='light'] .sweet-alert {
     }
     to {
         opacity: 0;
-        transform: translate3d(0, -5px, 0) scale(0.95);
+        transform: translate3d(0, 6px, 0) scale(0.96);
     }
 }
 

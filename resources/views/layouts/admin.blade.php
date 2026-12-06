@@ -69,7 +69,7 @@
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.19') !!}
+            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.20') !!}
         @show
     </head>
     <body class="luminol-admin">

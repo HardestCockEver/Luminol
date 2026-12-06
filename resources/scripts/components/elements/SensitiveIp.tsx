@@ -230,13 +230,14 @@ const InputShell = styled.div<{ $copied: boolean }>`
     }
 `;
 
-const ToastCenterLayer = styled.div`
+const ToastCornerLayer = styled.div`
     position: fixed;
-    inset: 0;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 1410;
-    display: grid;
-    place-items: center;
-    padding: 20px;
+    display: flex;
+    justify-content: flex-end;
+    max-width: calc(100vw - 32px);
     pointer-events: none;
     font-family: var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, sans-serif);
 `;
@@ -387,7 +388,7 @@ export const CopyToast: React.FC<{ visible: boolean; message: string; seq?: numb
     if (!mounted || typeof document === 'undefined') return null;
 
     return createPortal(
-        <ToastCenterLayer>
+        <ToastCornerLayer>
             <ToastCard role={'status'} aria-live={'polite'} $closing={closing}>
                 <ToastBadge aria-hidden={'true'}>
                     <LuminolIcon icon={Check} size={17} reducedMotion={'always'} />
@@ -400,7 +401,7 @@ export const CopyToast: React.FC<{ visible: boolean; message: string; seq?: numb
                     <ToastCountdownBar key={seq} />
                 </ToastCountdownTrack>
             </ToastCard>
-        </ToastCenterLayer>,
+        </ToastCornerLayer>,
         document.body
     );
 };
