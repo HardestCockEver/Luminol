@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled, { keyframes } from 'styled-components/macro';
-import { ArrowUp, Check, Copy, RotateCcw, Sparkles, Square, Trash2 } from 'lucide';
-import Avatar from '@/components/Avatar';
+import { ArrowUp, Check, Copy, Plus, RotateCcw, Sparkles, Square, X } from 'lucide';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
 import { useLuminolPreferences } from '@/components/luminol/LuminolPreferences';
 import { AiChatMessage, streamLuminolAiChat } from '@/api/ai/streamLuminolAiChat';
@@ -192,14 +191,34 @@ const bassKickSnap = keyframes`
     }
 `;
 
-const dotPulse = keyframes`
-    0%, 80%, 100% {
-        transform: scale3d(0.72, 0.72, 1);
-        opacity: 0.4;
+const thinkingShimmerSweep = keyframes`
+    0% {
+        background-position: 100% 50%;
     }
-    40% {
-        transform: scale3d(1.08, 1.08, 1);
+    100% {
+        background-position: 0% 50%;
+    }
+`;
+
+const exchangeRiseIn = keyframes`
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0);
+    }
+    to {
         opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+`;
+
+const liveDotPulse = keyframes`
+    0%, 100% {
+        opacity: 0.45;
+        transform: scale(0.88);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.12);
     }
 `;
 
@@ -357,7 +376,7 @@ const DockPositioner = styled.div<{ $interactive: boolean; $keyboardOpen: boolea
     left: 50%;
     bottom: ${(p) => (p.$keyboardOpen ? '10px' : 'calc(22px + env(safe-area-inset-bottom, 0px))')};
     z-index: 1200;
-    width: min(var(--luminol-chat-max-width, 620px), calc(100vw - 24px));
+    width: min(var(--luminol-chat-max-width, 620px), calc(100vw - 28px));
     pointer-events: ${(p) => (p.$interactive ? 'auto' : 'none')};
     transform: translate3d(-50%, calc(-1 * var(--ai-kb-offset, 0px)), 0);
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), bottom 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -377,86 +396,160 @@ const DockStageAnim = styled.div<{ $closing: boolean; $optimize: boolean }>`
     will-change: transform, opacity;
 `;
 
-const ChatPanel = styled.div`
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    max-height: min(54vh, 430px, calc(var(--ai-vv-height, 100vh) - 108px));
-    min-height: 92px;
-    background: #0c0c0f;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 18px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
-    overflow: hidden;
+const ConversationBackdrop = styled.div<{ $visible: boolean; $optimize: boolean }>`
+    position: fixed;
+    inset: 0;
+    z-index: 1185;
+    pointer-events: none;
+    opacity: ${(p) => (p.$visible ? 1 : 0)};
+    background: ${(p) => (p.$optimize ? 'rgba(9, 9, 12, 0.94)' : 'rgba(9, 9, 12, 0.8)')};
+    backdrop-filter: ${(p) => (p.$optimize ? 'none' : 'blur(28px) saturate(145%)')};
+    -webkit-backdrop-filter: ${(p) => (p.$optimize ? 'none' : 'blur(28px) saturate(145%)')};
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity;
 
-    html[data-luminol-mode='oled'] & {
-        background: #000000;
-        border-color: #1c1c1c;
+    html[data-luminol-mode='oled'] && {
+        background: ${(p) => (p.$optimize ? 'rgba(0, 0, 0, 0.96)' : 'rgba(0, 0, 0, 0.88)')};
+    }
+
+    html[data-luminol-mode='light'] && {
+        background: ${(p) => (p.$optimize ? 'rgba(248, 250, 252, 0.96)' : 'rgba(248, 250, 252, 0.86)')};
     }
 `;
 
-const ChatHeader = styled.div`
+const ConversationViewport = styled.div<{ $visible: boolean }>`
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--ai-vv-top, 0px);
+    height: var(--ai-vv-height, 100dvh);
+    z-index: 1195;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+    font-family: 'Geist Variable', Geist, system-ui, -apple-system, sans-serif;
+    opacity: ${(p) => (p.$visible ? 1 : 0)};
+    transform: ${(p) => (p.$visible ? 'translate3d(0, 0, 0)' : 'translate3d(0, -10px, 0)')};
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+`;
+
+const TopFloatingBar = styled.div`
+    flex: none;
+    display: flex;
+    justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 14px 8px;
+    pointer-events: none;
+    z-index: 2;
+`;
+
+const TopFloatingInner = styled.div`
+    width: min(var(--luminol-chat-max-width, 620px), calc(100vw - 28px));
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 12px 9px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    background: #141418;
+    gap: 12px;
+`;
 
-    html[data-luminol-mode='oled'] & {
-        background: #070708;
-        border-bottom-color: #181818;
+const TopStageLabel = styled.div`
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: rgba(161, 161, 170, 0.82);
+    user-select: none;
+
+    html[data-luminol-mode='light'] && {
+        color: rgba(71, 85, 105, 0.82);
     }
 `;
 
-const ChatHeaderBrand = styled.div`
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #f5f5f5;
-    letter-spacing: -0.01em;
+const LiveStatusDot = styled.span`
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #a855f7;
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.7);
+    animation: ${liveDotPulse} 1.3s ease-in-out infinite;
 `;
 
-const HeaderClearButton = styled.button`
+const TopActionsGroup = styled.div<{ $interactive: boolean }>`
     display: inline-flex;
     align-items: center;
+    gap: 6px;
+    pointer-events: ${(p) => (p.$interactive ? 'auto' : 'none')};
+`;
+
+const TopGhostPill = styled.button<{ $iconOnly?: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 5px;
-    height: 26px;
-    padding: 0 8px;
+    height: 28px;
+    width: ${(p) => (p.$iconOnly ? '28px' : 'auto')};
+    padding: ${(p) => (p.$iconOnly ? '0' : '0 10px')};
     border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: #8f8f8f;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #a1a1aa;
     font-family: inherit;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
-    transition: color 140ms ease, background-color 140ms ease;
+    transition: color 150ms ease, background-color 150ms ease, transform 140ms ease;
 
     &:hover:not(:disabled) {
-        color: #f5f5f5;
-        background: rgba(255, 255, 255, 0.07);
+        color: #fafafa;
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    &:active:not(:disabled) {
+        transform: scale(0.96);
     }
 
     &:disabled {
-        opacity: 0.4;
+        opacity: 0.36;
         cursor: not-allowed;
+    }
+
+    html[data-luminol-mode='light'] && {
+        background: rgba(15, 23, 42, 0.06);
+        color: #475569;
+    }
+
+    html[data-luminol-mode='light'] &&:hover:not(:disabled) {
+        color: #0f172a;
+        background: rgba(15, 23, 42, 0.11);
     }
 `;
 
-const ChatScroll = styled.div`
+const StreamScrollArea = styled.div<{ $interactive: boolean; $keyboardOpen: boolean }>`
     flex: 1;
+    min-height: 0;
+    width: 100%;
     overflow-y: auto;
-    padding: 14px 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    overflow-x: hidden;
+    pointer-events: ${(p) => (p.$interactive ? 'auto' : 'none')};
+    padding: 6px 14px ${(p) => (p.$keyboardOpen ? '92px' : 'calc(132px + env(safe-area-inset-bottom, 0px))')};
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        #000 18px,
+        #000 calc(100% - ${(p) => (p.$keyboardOpen ? '72px' : '106px')}),
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        #000 18px,
+        #000 calc(100% - ${(p) => (p.$keyboardOpen ? '72px' : '106px')}),
+        transparent 100%
+    );
 
     &::-webkit-scrollbar {
         width: 4px;
@@ -467,100 +560,82 @@ const ChatScroll = styled.div`
     }
 
     &::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.15);
         border-radius: 999px;
     }
+
+    html[data-luminol-mode='light'] && {
+        scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
+    }
+
+    html[data-luminol-mode='light'] &&::-webkit-scrollbar-thumb {
+        background: rgba(15, 23, 42, 0.18);
+    }
 `;
 
-const UserBubbleRow = styled.div`
+const ExchangeColumn = styled.div`
+    width: min(var(--luminol-chat-max-width, 620px), calc(100vw - 28px));
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
-    margin-top: 2px;
 `;
 
-const SenderMeta = styled.div<{ $align?: 'left' | 'right' }>`
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 2px;
-    font-size: 11px;
+const ExchangeBlock = styled.article`
+    --exchange-divider: rgba(255, 255, 255, 0.08);
+    padding: 24px 0 26px;
+    animation: ${exchangeRiseIn} 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    html[data-luminol-mode='light'] && {
+        --exchange-divider: rgba(15, 23, 42, 0.09);
+    }
+
+    &:first-child {
+        padding-top: 10px;
+    }
+
+    & + & {
+        border-top: 1px solid var(--exchange-divider);
+    }
+`;
+
+const UserPromptHeading = styled.h2`
+    margin: 0;
+    font-size: 19px;
     font-weight: 600;
-    line-height: 15px;
-    letter-spacing: 0.01em;
-    color: ${(p) => (p.$align === 'right' ? '#7dd3fc' : '#c4b5fd')};
-    user-select: none;
-`;
-
-const SenderUserAvatar = styled.span`
-    display: inline-flex;
-    width: 16px;
-    height: 16px;
-    border-radius: 999px;
-    overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
-`;
-
-const UserBubble = styled.div`
-    max-width: 84%;
-    padding: 9.5px 14px;
-    border-radius: 16px 4px 16px 16px;
-    background: linear-gradient(145deg, rgba(14, 165, 233, 0.24) 0%, rgba(2, 132, 199, 0.14) 100%);
-    border: 1px solid rgba(56, 189, 248, 0.36);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(186, 230, 253, 0.12);
-    color: #f8fafc;
-    font-size: 13.5px;
-    line-height: 1.5;
+    line-height: 1.42;
+    letter-spacing: -0.022em;
+    color: #fafafa;
     white-space: pre-wrap;
     word-break: break-word;
-`;
 
-const AssistantRow = styled.div`
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    margin-top: 2px;
-`;
-
-const MiniAssistantOrb = styled.span<{ $active?: boolean }>`
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 18px;
-    height: 18px;
-    border-radius: 6px;
-    background: ${(p) => (p.$active ? 'rgba(168, 85, 247, 0.24)' : 'rgba(168, 85, 247, 0.14)')};
-    border: 1px solid ${(p) => (p.$active ? 'rgba(192, 132, 252, 0.45)' : 'rgba(192, 132, 252, 0.24)')};
-    color: ${(p) => (p.$active ? '#e9d5ff' : '#c4b5fd')};
-    transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease;
-`;
-
-const AssistantContent = styled.div`
-    width: 100%;
-    max-width: 94%;
-    min-width: 0;
-    padding: 11px 14px;
-    border-radius: 4px 16px 16px 16px;
-    background: #16161b;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-left: 2.5px solid rgba(168, 85, 247, 0.65);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-
-    html[data-luminol-mode='oled'] & {
-        background: #09090b;
-        border-color: #1d1d22;
-        border-left: 2.5px solid rgba(168, 85, 247, 0.65);
+    @media (max-width: 640px) {
+        font-size: 17px;
     }
-    color: #e5e5ea;
-    font-size: 13.5px;
-    line-height: 1.58;
+
+    html[data-luminol-mode='light'] && {
+        color: #0f172a;
+    }
+`;
+
+const AssistantProse = styled.div`
+    margin-top: 14px;
+    min-width: 0;
+    color: #d4d4d8;
+    font-size: 14.5px;
+    line-height: 1.72;
+    letter-spacing: -0.006em;
     word-break: break-word;
 
+    html[data-luminol-mode='oled'] && {
+        color: #e2e2e7;
+    }
+
+    html[data-luminol-mode='light'] && {
+        color: #334155;
+    }
+
     p {
-        margin: 0 0 8px;
+        margin: 0 0 12px;
         color: inherit;
     }
 
@@ -568,14 +643,26 @@ const AssistantContent = styled.div`
         margin-bottom: 0;
     }
 
+    p.luminol-md-heading {
+        font-size: 15.5px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: #fafafa;
+        margin: 16px 0 8px;
+    }
+
+    html[data-luminol-mode='light'] && p.luminol-md-heading {
+        color: #0f172a;
+    }
+
     ul,
     ol {
-        margin: 4px 0 8px;
-        padding-left: 18px;
+        margin: 6px 0 12px;
+        padding-left: 20px;
     }
 
     li {
-        margin: 2px 0;
+        margin: 4px 0;
     }
 
     strong {
@@ -583,34 +670,135 @@ const AssistantContent = styled.div`
         font-weight: 600;
     }
 
+    html[data-luminol-mode='light'] && strong {
+        color: #0f172a;
+    }
+
     code.luminol-inline-code {
-        padding: 1.5px 5.5px;
+        padding: 2px 6px;
         border-radius: 5px;
-        background: rgba(255, 255, 255, 0.09);
-        color: #f5f5f5;
+        background: rgba(255, 255, 255, 0.08);
+        color: #f4f4f5;
         font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
-        font-size: calc(var(--luminol-code-font-size, 13px) - 1px);
+        font-size: calc(var(--luminol-code-font-size, 13px) - 0.5px);
+    }
+
+    html[data-luminol-mode='light'] && code.luminol-inline-code {
+        background: rgba(15, 23, 42, 0.07);
+        color: #0f172a;
+    }
+`;
+
+const ThinkingShimmer = styled.span`
+    display: inline-block;
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    background: linear-gradient(
+        90deg,
+        rgba(161, 161, 170, 0.45) 0%,
+        rgba(244, 244, 245, 0.95) 50%,
+        rgba(161, 161, 170, 0.45) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: ${thinkingShimmerSweep} 1.6s linear infinite;
+    user-select: none;
+
+    html[data-luminol-mode='light'] && {
+        background: linear-gradient(
+            90deg,
+            rgba(100, 116, 139, 0.45) 0%,
+            rgba(15, 23, 42, 0.92) 50%,
+            rgba(100, 116, 139, 0.45) 100%
+        );
+        background-size: 220% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+`;
+
+const ExchangeFooter = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+    margin-left: -6px;
+`;
+
+const InlineActionBtn = styled.button`
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: rgba(161, 161, 170, 0.72);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease;
+
+    &:hover:not(:disabled) {
+        color: #f4f4f5;
+        background: rgba(255, 255, 255, 0.07);
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    html[data-luminol-mode='light'] && {
+        color: rgba(100, 116, 139, 0.82);
+    }
+
+    html[data-luminol-mode='light'] &&:hover:not(:disabled) {
+        color: #0f172a;
+        background: rgba(15, 23, 42, 0.06);
     }
 `;
 
 const CodeBlockWrap = styled.div`
-    margin: 8px 0;
-    border-radius: 10px;
-    background: #09090b;
+    margin: 12px 0;
+    border-radius: 11px;
+    background: rgba(12, 12, 15, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.08);
     overflow: hidden;
+
+    html[data-luminol-mode='oled'] && {
+        background: #070709;
+        border-color: rgba(255, 255, 255, 0.09);
+    }
+
+    html[data-luminol-mode='light'] && {
+        background: #f1f5f9;
+        border-color: rgba(15, 23, 42, 0.09);
+    }
 `;
 
 const CodeBlockHeader = styled.div`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 10px;
-    background: #121216;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.03);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     font-size: 11px;
-    color: #8f8f8f;
+    color: #8f8f96;
     font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+
+    html[data-luminol-mode='light'] && {
+        background: rgba(15, 23, 42, 0.035);
+        border-bottom-color: rgba(15, 23, 42, 0.07);
+        color: #64748b;
+    }
 `;
 
 const CodeCopyBtn = styled.button`
@@ -631,39 +819,29 @@ const CodeCopyBtn = styled.button`
         color: #ffffff;
         background: rgba(255, 255, 255, 0.08);
     }
+
+    html[data-luminol-mode='light'] && {
+        color: #64748b;
+    }
+
+    html[data-luminol-mode='light'] &&:hover {
+        color: #0f172a;
+        background: rgba(15, 23, 42, 0.08);
+    }
 `;
 
 const CodePre = styled.pre`
     margin: 0;
-    padding: 10px 12px;
+    padding: 11px 13px;
     overflow-x: auto;
     font-family: var(--luminol-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
-    font-size: calc(var(--luminol-code-font-size, 13px) - 1px);
-    line-height: 1.5;
+    font-size: calc(var(--luminol-code-font-size, 13px) - 0.5px);
+    line-height: 1.55;
     color: #e4e4e7;
     scrollbar-width: thin;
-`;
 
-const ThinkingDots = styled.div`
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 22px;
-
-    span {
-        width: 6px;
-        height: 6px;
-        border-radius: 999px;
-        background: linear-gradient(135deg, #38bdf8, #c084fc, #f472b6);
-        animation: ${dotPulse} 1.2s ease-in-out infinite;
-    }
-
-    span:nth-child(2) {
-        animation-delay: 0.16s;
-    }
-
-    span:nth-child(3) {
-        animation-delay: 0.32s;
+    html[data-luminol-mode='light'] && {
+        color: #1e293b;
     }
 `;
 
@@ -672,11 +850,16 @@ const ErrorBanner = styled.div`
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 8px 11px;
+    padding: 9px 12px;
     border-radius: 10px;
     background: rgba(244, 63, 94, 0.12);
     color: #fda4af;
-    font-size: 12.5px;
+    font-size: 13px;
+
+    html[data-luminol-mode='light'] && {
+        background: rgba(244, 63, 94, 0.1);
+        color: #be123c;
+    }
 `;
 
 const RetryButton = styled.button`
@@ -697,6 +880,15 @@ const RetryButton = styled.button`
 
     &:hover {
         background: rgba(255, 255, 255, 0.16);
+    }
+
+    html[data-luminol-mode='light'] && {
+        background: rgba(15, 23, 42, 0.08);
+        color: #0f172a;
+    }
+
+    html[data-luminol-mode='light'] &&:hover {
+        background: rgba(15, 23, 42, 0.14);
     }
 `;
 
@@ -766,6 +958,11 @@ const PromptShellOuter = styled.div<{ $focused: boolean; $streaming: boolean; $o
     box-shadow: ${(p) => (p.$optimize ? '0 10px 28px rgba(0, 0, 0, 0.55)' : '0 20px 52px rgba(0, 0, 0, 0.82)')};
     transition: background-color 180ms ease;
 
+    html[data-luminol-mode='light'] && {
+        background: ${(p) => (p.$optimize ? (p.$focused || p.$streaming ? '#94a3b8' : '#cbd5e1') : '#e2e8f0')};
+        box-shadow: ${(p) => (p.$optimize ? '0 10px 26px rgba(15, 23, 42, 0.12)' : '0 18px 44px rgba(15, 23, 42, 0.16)')};
+    }
+
     &::before {
         content: '';
         display: ${(p) => (p.$optimize ? 'none' : 'block')};
@@ -792,8 +989,12 @@ const PromptInner = styled.form`
     border-radius: 20.5px;
     background: #101010;
 
-    html[data-luminol-mode='oled'] & {
+    html[data-luminol-mode='oled'] && {
         background: #000000;
+    }
+
+    html[data-luminol-mode='light'] && {
+        background: #ffffff;
     }
 `;
 
@@ -807,6 +1008,10 @@ const OrbWrap = styled.div<{ $active: boolean }>`
     margin-bottom: 1px;
     color: ${(p) => (p.$active ? '#ffffff' : '#a3a3a3')};
     transition: color 200ms ease;
+
+    html[data-luminol-mode='light'] && {
+        color: ${(p) => (p.$active ? '#6366f1' : '#64748b')};
+    }
 `;
 
 const PromptTextarea = styled.textarea`
@@ -832,6 +1037,14 @@ const PromptTextarea = styled.textarea`
     &::placeholder {
         color: #787878;
     }
+
+    html[data-luminol-mode='light'] && {
+        color: #0f172a;
+    }
+
+    html[data-luminol-mode='light'] &&::placeholder {
+        color: #94a3b8;
+    }
 `;
 
 const ActionButton = styled.button<{ $active: boolean; $stop?: boolean }>`
@@ -856,6 +1069,11 @@ const ActionButton = styled.button<{ $active: boolean; $stop?: boolean }>`
     &:active:not(:disabled) {
         transform: scale3d(0.95, 0.95, 1);
     }
+
+    html[data-luminol-mode='light'] && {
+        background: ${(p) => (p.$stop ? '#0f172a' : p.$active ? '#0f172a' : '#f1f5f9')};
+        color: ${(p) => (p.$stop ? '#ffffff' : p.$active ? '#ffffff' : '#94a3b8')};
+    }
 `;
 
 const DismissHint = styled.div`
@@ -866,6 +1084,10 @@ const DismissHint = styled.div`
     letter-spacing: -0.01em;
     pointer-events: none;
     user-select: none;
+
+    html[data-luminol-mode='light'] && {
+        color: rgba(15, 23, 42, 0.48);
+    }
 `;
 
 const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, code }) => {
@@ -972,7 +1194,7 @@ const renderAssistantMarkdown = (content: string): React.ReactNode => {
                 flushParagraph();
                 flushList();
                 blocks.push(
-                    <p key={`h-${keyIdx++}`} style={{ fontWeight: 600, color: '#ffffff', marginTop: 4 }}>
+                    <p key={`h-${keyIdx++}`} className={'luminol-md-heading'}>
                         {renderInlineTokens(headingMatch[1])}
                     </p>
                 );
@@ -1004,6 +1226,12 @@ const renderAssistantMarkdown = (content: string): React.ReactNode => {
     return blocks;
 };
 
+interface ExchangeItem {
+    id: string;
+    user?: ChatTurn;
+    assistant?: ChatTurn;
+}
+
 const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClose }) => {
     const { preferences } = useLuminolPreferences();
     const isOptimize = preferences.visualMode === 'optimize';
@@ -1014,14 +1242,36 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
     const [keyboardOpen, setKeyboardOpen] = useState(false);
     const [streaming, setStreaming] = useState(false);
     const [turns, setTurns] = useState<ChatTurn[]>([]);
+    const [copiedTurnId, setCopiedTurnId] = useState<string | null>(null);
 
     const dockRef = useRef<HTMLDivElement | null>(null);
+    const viewportRef = useRef<HTMLDivElement | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const focusedRef = useRef(false);
     const stickToBottomRef = useRef(true);
     const abortRef = useRef<AbortController | null>(null);
+    const copyTimerRef = useRef<number | null>(null);
     const lastOutsideTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+
+    const exchanges = useMemo<ExchangeItem[]>(() => {
+        const grouped: ExchangeItem[] = [];
+        for (let i = 0; i < turns.length; i++) {
+            const curr = turns[i];
+            if (curr.role === 'user') {
+                const next = turns[i + 1];
+                if (next && next.role === 'assistant') {
+                    grouped.push({ id: curr.id, user: curr, assistant: next });
+                    i++;
+                } else {
+                    grouped.push({ id: curr.id, user: curr });
+                }
+            } else {
+                grouped.push({ id: curr.id, assistant: curr });
+            }
+        }
+        return grouped;
+    }, [turns]);
 
     useEffect(() => {
         let raf1 = 0;
@@ -1055,6 +1305,8 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
         };
     }, [open]);
 
+    const hasConversation = turns.length > 0;
+
     useEffect(() => {
         if (!mounted || typeof window === 'undefined') return;
 
@@ -1062,6 +1314,7 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
 
         const updateViewport = () => {
             const dockEl = dockRef.current;
+            const vpEl = viewportRef.current;
             const layoutH = window.innerHeight;
             const vvHeight = vv ? vv.height : layoutH;
             const vvOffsetTop = vv ? vv.offsetTop : 0;
@@ -1072,6 +1325,11 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
             if (dockEl) {
                 dockEl.style.setProperty('--ai-kb-offset', `${occludedBottom}px`);
                 dockEl.style.setProperty('--ai-vv-height', `${Math.round(vvHeight)}px`);
+            }
+
+            if (vpEl) {
+                vpEl.style.setProperty('--ai-vv-top', `${Math.round(vvOffsetTop)}px`);
+                vpEl.style.setProperty('--ai-vv-height', `${Math.round(vvHeight)}px`);
             }
 
             setKeyboardOpen((prev) => (prev !== isKb ? isKb : prev));
@@ -1091,11 +1349,25 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
             vv?.removeEventListener('scroll', updateViewport);
             window.removeEventListener('resize', updateViewport);
         };
-    }, [mounted]);
+    }, [mounted, hasConversation]);
+
+    useEffect(() => {
+        if (!open || typeof window === 'undefined') return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !e.defaultPrevented) {
+                onRequestClose();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [open, onRequestClose]);
 
     useEffect(() => {
         return () => {
             abortRef.current?.abort();
+            if (copyTimerRef.current) {
+                window.clearTimeout(copyTimerRef.current);
+            }
         };
     }, []);
 
@@ -1238,6 +1510,19 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
         }
     };
 
+    const handleCopyTurn = (turnId: string, text: string) => {
+        if (!navigator.clipboard || !text) return;
+        navigator.clipboard.writeText(text).then(() => {
+            setCopiedTurnId(turnId);
+            if (copyTimerRef.current) {
+                window.clearTimeout(copyTimerRef.current);
+            }
+            copyTimerRef.current = window.setTimeout(() => {
+                setCopiedTurnId((prev) => (prev === turnId ? null : prev));
+            }, 1600);
+        });
+    };
+
     if (!mounted || typeof document === 'undefined') {
         return null;
     }
@@ -1248,6 +1533,11 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
     return createPortal(
         <>
             <OutsideShield $interactive={open} onClick={handleOutsideShieldClick} aria-hidden={'true'} />
+            <ConversationBackdrop
+                $visible={entered && hasConversation}
+                $optimize={isOptimize}
+                aria-hidden={'true'}
+            />
             <AmbientGlowViewport $entered={entered} $streaming={streaming} aria-hidden={'true'}>
                 {isOptimize ? (
                     <OptimizeCleanFrame $streaming={streaming} />
@@ -1273,74 +1563,67 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
                     </>
                 )}
             </AmbientGlowViewport>
-            <DockPositioner
-                ref={dockRef}
-                $interactive={open}
-                $keyboardOpen={keyboardOpen}
-                role={'dialog'}
-                aria-modal={'true'}
-                aria-label={'Luminol Assistant'}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <DockStageAnim $closing={!open} $optimize={isOptimize}>
-                    {turns.length > 0 && (
-                        <ChatPanel>
-                            <ChatHeader>
-                                <ChatHeaderBrand>
-                                    <MiniAssistantOrb
-                                        $active={streaming}
-                                        style={{ marginTop: 0, width: 20, height: 20 }}
-                                    >
-                                        <LuminolIcon icon={Sparkles} size={13} reducedMotion={'always'} />
-                                    </MiniAssistantOrb>
-                                    <span>Luminol AI</span>
-                                </ChatHeaderBrand>
-                                <HeaderClearButton
+            {hasConversation && (
+                <ConversationViewport ref={viewportRef} $visible={entered}>
+                    <TopFloatingBar>
+                        <TopFloatingInner>
+                            <TopStageLabel>
+                                {streaming && <LiveStatusDot aria-hidden={'true'} />}
+                                <span>{streaming ? 'Luminol AI · Đang trả lời' : 'Luminol AI'}</span>
+                            </TopStageLabel>
+                            <TopActionsGroup $interactive={open}>
+                                <TopGhostPill
                                     type={'button'}
                                     disabled={streaming}
                                     onClick={handleClear}
-                                    title={'Xóa hội thoại'}
+                                    title={'Đoạn hội thoại mới'}
                                 >
-                                    <LuminolIcon icon={Trash2} size={12.5} reducedMotion={'always'} />
-                                    <span>Clear</span>
-                                </HeaderClearButton>
-                            </ChatHeader>
-                            <ChatScroll ref={scrollRef} onScroll={handleScroll}>
-                                {turns.map((turn, idx) =>
-                                    turn.role === 'user' ? (
-                                        <UserBubbleRow key={turn.id}>
-                                            <SenderMeta $align={'right'}>
-                                                <span>You</span>
-                                                <SenderUserAvatar aria-hidden={'true'}>
-                                                    <Avatar.User size={16} />
-                                                </SenderUserAvatar>
-                                            </SenderMeta>
-                                            <UserBubble>{turn.content}</UserBubble>
-                                        </UserBubbleRow>
-                                    ) : (
-                                        <AssistantRow key={turn.id}>
-                                            <SenderMeta $align={'left'}>
-                                                <MiniAssistantOrb $active={streaming && idx === turns.length - 1}>
-                                                    <LuminolIcon icon={Sparkles} size={11.5} reducedMotion={'always'} />
-                                                </MiniAssistantOrb>
-                                                <span>Luminol Assistant</span>
-                                            </SenderMeta>
-                                            <AssistantContent>
-                                                {turn.content ? (
-                                                    renderAssistantMarkdown(turn.content)
-                                                ) : turn.error ? null : (
-                                                    <ThinkingDots aria-label={'Đang trả lời'}>
-                                                        <span />
-                                                        <span />
-                                                        <span />
-                                                    </ThinkingDots>
+                                    <LuminolIcon icon={Plus} size={13} reducedMotion={'always'} />
+                                    <span>Mới</span>
+                                </TopGhostPill>
+                                <TopGhostPill
+                                    type={'button'}
+                                    $iconOnly={true}
+                                    onClick={onRequestClose}
+                                    aria-label={'Đóng Luminol AI'}
+                                    title={'Đóng (Esc)'}
+                                >
+                                    <LuminolIcon icon={X} size={14} reducedMotion={'always'} />
+                                </TopGhostPill>
+                            </TopActionsGroup>
+                        </TopFloatingInner>
+                    </TopFloatingBar>
+                    <StreamScrollArea
+                        ref={scrollRef}
+                        $interactive={open}
+                        $keyboardOpen={keyboardOpen}
+                        onScroll={handleScroll}
+                        onClick={handleOutsideShieldClick}
+                    >
+                        <ExchangeColumn>
+                            {exchanges.map((ex, idx) => {
+                                const aTurn = ex.assistant;
+                                const isLast = idx === exchanges.length - 1;
+                                const isActiveStream = streaming && isLast;
+
+                                return (
+                                    <ExchangeBlock key={ex.id} onClick={(e) => e.stopPropagation()}>
+                                        {ex.user && <UserPromptHeading>{ex.user.content}</UserPromptHeading>}
+                                        {aTurn && (
+                                            <AssistantProse>
+                                                {aTurn.content ? (
+                                                    renderAssistantMarkdown(aTurn.content)
+                                                ) : aTurn.error ? null : (
+                                                    <ThinkingShimmer aria-label={'Đang trả lời'}>
+                                                        Đang suy nghĩ…
+                                                    </ThinkingShimmer>
                                                 )}
-                                                {turn.error && (
+                                                {aTurn.error && (
                                                     <ErrorBanner>
-                                                        <span>{turn.error}</span>
+                                                        <span>{aTurn.error}</span>
                                                         <RetryButton
                                                             type={'button'}
-                                                            onClick={() => handleRetry(turn.id)}
+                                                            onClick={() => handleRetry(aTurn.id)}
                                                         >
                                                             <LuminolIcon
                                                                 icon={RotateCcw}
@@ -1351,13 +1634,54 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
                                                         </RetryButton>
                                                     </ErrorBanner>
                                                 )}
-                                            </AssistantContent>
-                                        </AssistantRow>
-                                    )
-                                )}
-                            </ChatScroll>
-                        </ChatPanel>
-                    )}
+                                                {aTurn.content && !aTurn.error && !isActiveStream && (
+                                                    <ExchangeFooter>
+                                                        <InlineActionBtn
+                                                            type={'button'}
+                                                            onClick={() => handleCopyTurn(aTurn.id, aTurn.content)}
+                                                        >
+                                                            <LuminolIcon
+                                                                icon={copiedTurnId === aTurn.id ? Check : Copy}
+                                                                size={12}
+                                                                reducedMotion={'always'}
+                                                            />
+                                                            <span>
+                                                                {copiedTurnId === aTurn.id ? 'Đã chép' : 'Sao chép'}
+                                                            </span>
+                                                        </InlineActionBtn>
+                                                        <InlineActionBtn
+                                                            type={'button'}
+                                                            disabled={streaming}
+                                                            onClick={() => handleRetry(aTurn.id)}
+                                                        >
+                                                            <LuminolIcon
+                                                                icon={RotateCcw}
+                                                                size={12}
+                                                                reducedMotion={'always'}
+                                                            />
+                                                            <span>Tạo lại</span>
+                                                        </InlineActionBtn>
+                                                    </ExchangeFooter>
+                                                )}
+                                            </AssistantProse>
+                                        )}
+                                    </ExchangeBlock>
+                                );
+                            })}
+                        </ExchangeColumn>
+                    </StreamScrollArea>
+                </ConversationViewport>
+            )}
+            <DockPositioner
+                ref={dockRef}
+                $interactive={open}
+                $keyboardOpen={keyboardOpen}
+                role={'dialog'}
+                aria-modal={'true'}
+                aria-label={'Luminol Assistant'}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <DockStageAnim $closing={!open} $optimize={isOptimize}>
                     <PromptBassWrap>
                         {!isOptimize && (
                             <>
@@ -1420,7 +1744,9 @@ const LuminolAssistant: React.FC<LuminolAssistantProps> = ({ open, onRequestClos
                             </PromptInner>
                         </PromptShellOuter>
                     </PromptBassWrap>
-                    {!keyboardOpen && <DismissHint>Chạm đúp ra ngoài (0.8s) để thoát</DismissHint>}
+                    {!keyboardOpen && !hasConversation && (
+                        <DismissHint>Chạm đúp ra ngoài (0.8s) để thoát</DismissHint>
+                    )}
                 </DockStageAnim>
             </DockPositioner>
         </>,
