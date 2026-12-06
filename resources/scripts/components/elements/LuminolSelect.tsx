@@ -182,6 +182,14 @@ const Popup = styled.div<{ $ready: boolean; $closing: boolean; $upward: boolean 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-bg);
+        border: 0 !important;
+        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.48));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(180%) brightness(1.06));
+        backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(180%) brightness(1.06));
+    }
 `;
 
 const SearchRow = styled.div`
@@ -193,6 +201,10 @@ const SearchRow = styled.div`
     margin-top: 4px;
     border-top: 1px solid var(--luminol-border-subtle, #2a2a2a);
     color: var(--luminol-text-muted, #a3a3a3);
+
+    html[data-luminol-glass='on'] & {
+        border-top-color: var(--luminol-glass-divider, rgba(255, 255, 255, 0.08));
+    }
 `;
 
 const SearchInput = styled.input`
@@ -263,6 +275,11 @@ const OptionItem = styled.div<{ $highlighted: boolean; $disabled?: boolean }>`
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 100ms ease, color 100ms ease;
+
+    html[data-luminol-glass='on'] & {
+        background: ${(props) =>
+            !props.$disabled && props.$highlighted ? 'var(--luminol-glass-hover, rgba(255, 255, 255, 0.075))' : 'transparent'};
+    }
 `;
 
 const OptionLabel = styled.span`

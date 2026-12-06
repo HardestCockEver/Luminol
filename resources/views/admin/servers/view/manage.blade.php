@@ -120,19 +120,31 @@
             </div>
         @else
             <div class="col-sm-4">
-                <div class="box box-success">
-                    <div class="box-header with-border">
+                <div class="box">
+                    <div class="box-header with-border" style="display:flex; align-items:center; justify-content:space-between;">
                         <h3 class="box-title">Transfer Server</h3>
+                        <span class="lm-badge" style="background:rgba(51, 153, 255, 0.14); color:#3399ff; border:0;">Transferring</span>
                     </div>
                     <div class="box-body">
-                        <p>
-                            This server is currently being transferred to another node.
-                            Transfer was initiated at <strong>{{ $server->transfer->created_at }}</strong>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; margin-bottom:10px; border-radius:8px; background:var(--luminol-control); border:1px solid var(--luminol-border-subtle);">
+                            <div style="min-width:0;">
+                                <div class="text-muted" style="font-size:11px;">Source</div>
+                                <strong style="display:block; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ optional($server->transfer->oldNode)->name ?? $server->node->name }}</strong>
+                            </div>
+                            <span style="color:#3399ff; font-weight:600;">&rarr;</span>
+                            <div style="min-width:0; text-align:right;">
+                                <div class="text-muted" style="font-size:11px;">Destination</div>
+                                <strong style="display:block; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ optional($server->transfer->newNode)->name ?? 'Target Node' }}</strong>
+                            </div>
+                        </div>
+                        <p class="text-muted small no-margin">
+                            Started {{ $server->transfer->created_at ? $server->transfer->created_at->diffForHumans() : 'recently' }} ({{ $server->transfer->created_at }}).
                         </p>
                     </div>
 
-                    <div class="box-footer">
-                        <button class="btn btn-success disabled">Transfer Server</button>
+                    <div class="box-footer" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <button class="btn btn-default btn-sm disabled" disabled>Transfer in Progress</button>
+                        <a href="/server/{{ $server->uuidShort }}" target="_blank" class="btn btn-primary btn-sm">Live Status</a>
                     </div>
                 </div>
             </div>

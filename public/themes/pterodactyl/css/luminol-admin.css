@@ -2167,6 +2167,32 @@ html[data-luminol-mode='light'] .lm-select-menu {
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
 }
 
+html[data-luminol-glass='on'] .lm-select-menu,
+html[data-luminol-glass='on'] .dropdown-menu,
+html[data-luminol-glass='on'] .select2-dropdown,
+html[data-luminol-glass='on'] .select2-drop {
+    background: var(--luminol-glass-bg) !important;
+    border: 0 !important;
+    box-shadow: var(--luminol-glass-shadow) !important;
+    -webkit-backdrop-filter: var(--luminol-glass-filter) !important;
+    backdrop-filter: var(--luminol-glass-filter) !important;
+}
+
+html[data-luminol-glass='on'] .lm-select-option.is-highlighted,
+html[data-luminol-glass='on'] .dropdown-menu > li > a:hover,
+html[data-luminol-glass='on'] .dropdown-menu > li > a:focus,
+html[data-luminol-glass='on'] .select2-results__option--highlighted[aria-selected],
+html[data-luminol-glass='on'] .select2-results .select2-highlighted {
+    background: var(--luminol-glass-hover) !important;
+    color: var(--luminol-text) !important;
+}
+
+html[data-luminol-glass='on'] .lm-select-search-row,
+html[data-luminol-glass='on'] .dropdown-menu .divider {
+    border-color: var(--luminol-glass-divider) !important;
+    background-color: transparent !important;
+}
+
 .lm-select-menu.is-upward {
     transform-origin: bottom center;
     animation: lmDropdownInUp 175ms cubic-bezier(0.16, 1, 0.3, 1) both;

@@ -256,6 +256,7 @@ const ServerConsoleContainer = () => {
         <ServerContentBlock title={'Console'}>
             <CopyToast
                 visible={addressPrivacy.copied}
+                seq={addressPrivacy.copySeq}
                 message={`Copied "${addressPrivacy.targetCopy}" to clipboard.`}
             />
             {(isNodeUnderMaintenance || isInstalling || isTransferring) && (

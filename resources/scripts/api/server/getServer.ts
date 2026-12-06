@@ -12,6 +12,12 @@ export interface Allocation {
     isDefault: boolean;
 }
 
+export interface ServerTransferDetails {
+    fromNode: string;
+    toNode: string;
+    startedAt: string | null;
+}
+
 export interface Server {
     /**
      * This value is determined by the presence of the `PTERODACTYL_USE_SERVER_IDENTIFIERS` environment
@@ -58,6 +64,7 @@ export interface Server {
         backups: number;
     };
     isTransferring: boolean;
+    transferDetails: ServerTransferDetails | null;
     skipScripts: boolean;
     variables: ServerEggVariable[];
     allocations: Allocation[];
@@ -84,6 +91,13 @@ export const rawDataToServerObject = ({ attributes: data }: FractalResponseData)
     eggFeatures: data.egg_features || [],
     featureLimits: { ...data.feature_limits },
     isTransferring: data.is_transferring,
+    transferDetails: data.transfer_details
+        ? {
+              fromNode: data.transfer_details.from_node || data.node,
+              toNode: data.transfer_details.to_node || 'Target Node',
+              startedAt: data.transfer_details.started_at || null,
+          }
+        : null,
     skipScripts: data.skip_scripts,
     variables: ((data.relationships?.variables as FractalResponseList | undefined)?.data || []).map(
         rawDataToServerEggVariable

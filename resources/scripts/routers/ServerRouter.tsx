@@ -1,4 +1,5 @@
 import TransferListener from '@/components/server/TransferListener';
+import MemoryAlertListener from '@/components/server/MemoryAlertListener';
 import React, { useEffect, useState } from 'react';
 import { Route, Switch, useRouteMatch } from 'react-router-dom';
 import NavigationBar from '@/components/NavigationBar';
@@ -42,6 +43,7 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
     const serverName = ServerContext.useStoreState((state) => state.server.data?.name);
     const inConflictState = ServerContext.useStoreState((state) => state.server.inConflictState);
+    const isTransferring = ServerContext.useStoreState((state) => state.server.data?.isTransferring || false);
     const serverId = ServerContext.useStoreState((state) => state.server.data?.internalId);
     const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
     const clearServerState = ServerContext.useStoreActions((actions) => actions.clearServerState);
@@ -110,9 +112,10 @@ export default () => {
                     <Main>
                         <InstallListener />
                         <TransferListener />
+                        <MemoryAlertListener />
                         <WebsocketHandler />
-                        {inConflictState &&
-                        (!rootAdmin || (rootAdmin && !location.pathname.endsWith(`/server/${id}`))) ? (
+                        {isTransferring ||
+                        (inConflictState && (!rootAdmin || (rootAdmin && !location.pathname.endsWith(`/server/${id}`)))) ? (
                             <ConflictStateRenderer />
                         ) : (
                             <ErrorBoundary>

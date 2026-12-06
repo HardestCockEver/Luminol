@@ -275,8 +275,8 @@ export default ({ server, className }: { server: Server; className?: string }) =
 
     useEffect(() => {
         // Don't waste a HTTP request if there is nothing important to show to the user because
-        // the server is suspended.
-        if (isSuspended || server.isNodeUnderMaintenance) return;
+        // the server is suspended or transferring.
+        if (isSuspended || server.isNodeUnderMaintenance || server.isTransferring) return;
 
         getStats().then(() => {
             interval.current = setInterval(() => getStats(), 30000);
@@ -285,7 +285,7 @@ export default ({ server, className }: { server: Server; className?: string }) =
         return () => {
             interval.current && clearInterval(interval.current);
         };
-    }, [isSuspended, server.isNodeUnderMaintenance]);
+    }, [isSuspended, server.isNodeUnderMaintenance, server.isTransferring]);
 
     const alarms = { cpu: false, memory: false, disk: false };
     if (stats) {
@@ -302,7 +302,9 @@ export default ({ server, className }: { server: Server; className?: string }) =
     const allocationAddress = defaultAllocation
         ? `${defaultAllocation.alias || ip(defaultAllocation.ip)}:${defaultAllocation.port}`
         : undefined;
-    const statusMeta = getStatusMeta(stats?.status);
+    const statusMeta = server.isTransferring
+        ? { color: '#3399ff', label: 'Transferring' }
+        : getStatusMeta(stats?.status);
 
     return (
         <Card to={`/server/${server.id}`} className={className}>
@@ -325,7 +327,7 @@ export default ({ server, className }: { server: Server; className?: string }) =
             </Header>
             {!!server.description && <Description>{server.description}</Description>}
             <Footer>
-                {!stats || isSuspended || server.isNodeUnderMaintenance ? (
+                {!stats || isSuspended || server.isNodeUnderMaintenance || server.isTransferring ? (
                     <CenteredState>
                         {isSuspended ? (
                             <StatePill $tone={'danger'}>
@@ -336,7 +338,9 @@ export default ({ server, className }: { server: Server; className?: string }) =
                         ) : server.isTransferring || server.status ? (
                             <StatePill $tone={'neutral'}>
                                 {server.isTransferring
-                                    ? 'Transferring'
+                                    ? server.transferDetails
+                                        ? `${server.transferDetails.fromNode} → ${server.transferDetails.toNode}`
+                                        : 'Transferring Server'
                                     : server.status === 'installing'
                                     ? 'Installing'
                                     : server.status === 'restoring_backup'

@@ -853,6 +853,28 @@ export default createGlobalStyle`
         }
     }
 
+    html[data-luminol-glass='on'] .ant-dropdown:not(.luminol-context-dropdown),
+    html[data-luminol-glass='on'] .luminol-context-menu,
+    html[data-luminol-glass='on'] .ant-select-dropdown,
+    html[data-luminol-glass='on'] .ant-popover .ant-popover-inner {
+        background: var(--luminol-glass-bg) !important;
+        border: 0 !important;
+        box-shadow: var(--luminol-glass-shadow) !important;
+        -webkit-backdrop-filter: var(--luminol-glass-filter) !important;
+        backdrop-filter: var(--luminol-glass-filter) !important;
+    }
+
+    html[data-luminol-glass='on'] .ant-dropdown .ant-dropdown-menu-item:hover,
+    html[data-luminol-glass='on'] .luminol-context-menu [role='menuitem']:hover,
+    html[data-luminol-glass='on'] .ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled),
+    html[data-luminol-glass='on'] .ant-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+        background: var(--luminol-glass-hover) !important;
+    }
+
+    html[data-luminol-glass='on'] .ant-dropdown .ant-dropdown-menu-item-divider {
+        background: var(--luminol-glass-divider) !important;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
             scroll-behavior: auto !important;

@@ -79,6 +79,11 @@ class ServerTransformer extends BaseClientTransformer
             // This field is deprecated, please use "status".
             'is_installing' => !$server->isInstalled(),
             'is_transferring' => !is_null($server->transfer),
+            'transfer_details' => $server->transfer ? [
+                'from_node' => optional($server->transfer->oldNode)->name ?? $server->node->name,
+                'to_node' => optional($server->transfer->newNode)->name ?? 'Target Node',
+                'started_at' => optional($server->transfer->created_at)->toIso8601String(),
+            ] : null,
             'skip_scripts' => $server->skip_scripts,
         ];
     }

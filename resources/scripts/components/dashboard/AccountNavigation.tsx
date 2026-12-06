@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components/macro';
 import { useAccountNavigationMotion } from '@/components/dashboard/AccountNavigationMotion';
@@ -116,15 +116,16 @@ const Island = styled.nav<{ $count: number }>`
 
 const Selection = styled.span<{ $index: number; $count: number }>`
     position: absolute;
-    z-index: -1;
+    z-index: 0;
     top: 4px;
     bottom: 4px;
     left: 4px;
     width: calc((100% - 8px) / ${(props) => props.$count});
     transform: translate3d(${(props) => props.$index * 100}%, 0, 0);
     pointer-events: none;
+    backface-visibility: hidden;
     will-change: transform;
-    transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
@@ -164,7 +165,7 @@ const IconStage = styled.span<{ $selected: boolean }>`
     transform: translate3d(0, ${(props) => (props.$selected ? '-0.5px' : '0')}, 0)
         scale(${(props) => (props.$selected ? 1.04 : 1)});
     will-change: transform;
-    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
 
     svg {
         position: absolute;
@@ -175,14 +176,14 @@ const IconStage = styled.span<{ $selected: boolean }>`
 
     .icon-outline {
         opacity: ${(props) => (props.$selected ? 0 : 1)};
-        transition: opacity 260ms ease;
+        transition: opacity 200ms ease;
     }
 
     .icon-filled {
         opacity: ${(props) => (props.$selected ? 1 : 0)};
         clip-path: circle(${(props) => (props.$selected ? '85%' : '0%')} at 50% 50%);
         will-change: clip-path, opacity;
-        transition: clip-path 400ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+        transition: clip-path 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -199,6 +200,7 @@ const IconStage = styled.span<{ $selected: boolean }>`
 
 const Destination = styled(NavLink)<{ $selected: boolean }>`
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -208,39 +210,33 @@ const Destination = styled(NavLink)<{ $selected: boolean }>`
     min-height: 44px;
     padding: 3px 4px;
     color: ${(props) => (props.$selected ? '#ffffff !important' : 'var(--luminol-text-secondary)')};
+    background: transparent !important;
     font-size: 10px;
     font-weight: ${(props) => (props.$selected ? 600 : 500)};
     line-height: 13px;
     text-decoration: none;
     border-radius: 10px;
+    outline: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color 220ms ease, background-color 180ms ease, transform 160ms ease;
+    transition: color 200ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 
     &:visited {
         color: ${(props) => (props.$selected ? '#ffffff !important' : 'var(--luminol-text-secondary)')};
+        background: transparent !important;
     }
 
     &:hover,
     &:focus,
     &:focus-visible {
         color: ${(props) => (props.$selected ? '#ffffff !important' : 'var(--luminol-text)')};
-        background: ${(props) => (props.$selected ? 'transparent' : 'var(--luminol-hover, rgba(255, 255, 255, 0.05))')};
-    }
-
-    html[data-luminol-glass='on'] &:hover,
-    html[data-luminol-glass='on'] &:focus,
-    html[data-luminol-glass='on'] &:focus-visible {
-        background: ${(props) => (props.$selected ? 'transparent' : 'var(--luminol-glass-hover, rgba(255, 255, 255, 0.075))')};
+        background: transparent !important;
+        outline: none;
     }
 
     &:active {
         color: ${(props) => (props.$selected ? '#ffffff !important' : 'var(--luminol-text)')};
-        transform: scale(0.96);
-    }
-
-    &:focus-visible {
-        outline: 2px solid ${(props) => (props.$selected ? '#ffffff' : 'var(--luminol-text)')};
-        outline-offset: -3px;
+        background: transparent !important;
+        transform: scale(0.97);
     }
 
     .full-label {
@@ -479,7 +475,13 @@ const AccountNavigation = ({ routes, sidebarOpen }: Props) => {
     const isSimpleSidebar = preferences.sidebarStyle === 'simple';
     const destinations = routes.filter((route) => !!route.name);
     const currentPath = pathname.replace(/\/+$/, '');
-    const selectionPath = motion?.pendingPath || currentPath;
+    const [optimisticPath, setOptimisticPath] = useState<string | null>(null);
+
+    useEffect(() => {
+        setOptimisticPath(null);
+    }, [currentPath]);
+
+    const selectionPath = optimisticPath || motion?.pendingPath || currentPath;
     const activeIndex = destinations.findIndex((route) => {
         const target = href(route.path);
         return route.exact
@@ -499,16 +501,17 @@ const AccountNavigation = ({ routes, sidebarOpen }: Props) => {
                 )}
                 {destinations.map((route, index) => {
                     const isSelected = index === activeIndex;
+                    const targetHref = href(route.path);
                     return (
                         <Destination
                             key={route.path}
-                            to={href(route.path)}
+                            to={targetHref}
                             exact={route.exact}
                             aria-label={route.name}
+                            data-luminol-ripple='false'
                             $selected={isSelected}
                             onClick={(event) => {
                                 if (
-                                    !motion ||
                                     event.defaultPrevented ||
                                     event.button !== 0 ||
                                     event.metaKey ||
@@ -518,8 +521,14 @@ const AccountNavigation = ({ routes, sidebarOpen }: Props) => {
                                 ) {
                                     return;
                                 }
+                                setOptimisticPath(targetHref);
+                                if (!motion) {
+                                    return;
+                                }
                                 event.preventDefault();
-                                motion.navigate(href(route.path));
+                                window.requestAnimationFrame(() => {
+                                    motion.navigate(targetHref);
+                                });
                             }}
                         >
                             <DockMorphFillIcon kind={iconKinds[route.path] || 'account'} selected={isSelected} />
