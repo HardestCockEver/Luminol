@@ -340,6 +340,8 @@ const GlassConfirmLayer = styled.div<{ $closing: boolean }>`
     padding: 20px;
     font-family: var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, sans-serif);
     pointer-events: ${(p) => (p.$closing ? 'none' : 'auto')};
+    overscroll-behavior: none;
+    touch-action: none;
 `;
 
 const GlassConfirmBackdrop = styled.div<{ $ready: boolean; $closing: boolean }>`
@@ -556,13 +558,33 @@ const AccountPreferencesContainer: React.FC = () => {
 
     useEffect(() => {
         if (pendingGlassValue === null) return undefined;
+
+        const prevHtmlOverflow = document.documentElement.style.overflow;
+        const prevBodyOverflow = document.body.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+
+        const preventScroll = (event: TouchEvent | WheelEvent) => {
+            event.preventDefault();
+        };
+
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 closeGlassConfirm(false);
             }
         };
+
         document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
+        document.addEventListener('wheel', preventScroll, { passive: false });
+        document.addEventListener('touchmove', preventScroll, { passive: false });
+
+        return () => {
+            document.documentElement.style.overflow = prevHtmlOverflow;
+            document.body.style.overflow = prevBodyOverflow;
+            document.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('wheel', preventScroll);
+            document.removeEventListener('touchmove', preventScroll);
+        };
     }, [pendingGlassValue, closeGlassConfirm]);
 
     useEffect(

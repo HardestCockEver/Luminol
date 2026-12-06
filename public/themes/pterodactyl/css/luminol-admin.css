@@ -3677,3 +3677,246 @@ html[data-luminol-mode='light'] .sweet-alert {
     opacity: 1;
     transform: translate3d(0, 0, 0);
 }
+
+/* ==========================================================================
+   Centered Compact Horizontal Notifications (Khung bé ngang + Quantum-glass)
+   ========================================================================== */
+.lm-toast-center {
+    position: fixed;
+    inset: 0;
+    z-index: 1400;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    pointer-events: none;
+    font-family: var(--luminol-ui-font);
+}
+
+@keyframes lmNotifEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 7px, 0) scale(0.93);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes lmNotifExit {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(0, -5px, 0) scale(0.95);
+    }
+}
+
+@keyframes lmNotifCountdown {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes lmNotifDraw {
+    from {
+        stroke-dashoffset: 32;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.lm-center-notif {
+    position: relative;
+    pointer-events: auto;
+    width: min(324px, calc(100vw - 32px));
+    padding: 13px 14px;
+    border-radius: 13px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    background: var(--luminol-elevated);
+    border: 1px solid var(--luminol-border-subtle);
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.28);
+    color: var(--luminol-text);
+    animation: lmNotifEnter 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lm-center-notif.is-clickable {
+    cursor: pointer;
+}
+
+.lm-center-notif.is-closing {
+    pointer-events: none;
+    animation: lmNotifExit 185ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+html[data-luminol-mode='light'] .lm-center-notif {
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+html[data-luminol-glass='on'] .lm-center-notif {
+    background: var(--luminol-glass-bg);
+    border: 0 !important;
+    box-shadow: var(--luminol-glass-shadow);
+    -webkit-backdrop-filter: var(--luminol-glass-filter);
+    backdrop-filter: var(--luminol-glass-filter);
+}
+
+.lm-center-notif-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: rgba(51, 153, 255, 0.14);
+    color: #3399ff;
+}
+
+.lm-center-notif-icon svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2.1;
+}
+
+.lm-center-notif-icon .lm-notif-draw {
+    stroke-dasharray: 32;
+    stroke-dashoffset: 0;
+    animation: lmNotifDraw 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lm-center-notif[data-type='success'] .lm-center-notif-icon {
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+}
+
+.lm-center-notif[data-type='warning'] .lm-center-notif-icon {
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+}
+
+.lm-center-notif[data-type='error'] .lm-center-notif-icon {
+    background: rgba(244, 63, 94, 0.14);
+    color: #f43f5e;
+}
+
+.lm-center-notif-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.lm-center-notif-title {
+    margin: 0 !important;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--luminol-text);
+}
+
+.lm-center-notif-desc {
+    margin: 0 !important;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--luminol-text-secondary);
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.lm-center-notif-close {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    margin-right: -3px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--luminol-glass-hover);
+    color: var(--luminol-text-secondary);
+    cursor: pointer;
+    outline: none !important;
+    transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.lm-center-notif-close:hover {
+    background: var(--luminol-glass-active);
+    color: var(--luminol-text);
+}
+
+.lm-center-notif-close:active {
+    transform: scale(0.94);
+}
+
+.lm-center-notif-close svg {
+    width: 14px;
+    height: 14px;
+}
+
+.lm-center-notif-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.lm-center-notif-bar {
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    opacity: 0.85;
+    background: #3399ff;
+    animation-name: lmNotifCountdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+.lm-center-notif[data-type='success'] .lm-center-notif-bar {
+    background: #10b981;
+}
+
+.lm-center-notif[data-type='warning'] .lm-center-notif-bar {
+    background: #f59e0b;
+}
+
+.lm-center-notif[data-type='error'] .lm-center-notif-bar {
+    background: #f43f5e;
+}
+
+html[data-luminol-glass='on'] .sweet-alert {
+    background: var(--luminol-glass-bg) !important;
+    border: 0 !important;
+    box-shadow: var(--luminol-glass-shadow) !important;
+    -webkit-backdrop-filter: var(--luminol-glass-filter) !important;
+    backdrop-filter: var(--luminol-glass-filter) !important;
+}
+
+html[data-luminol-glass='on'] .sweet-overlay {
+    background: rgba(0, 0, 0, 0.18) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}

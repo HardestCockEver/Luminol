@@ -549,6 +549,16 @@ export default createGlobalStyle`
         background: transparent !important;
     }
 
+    html[data-luminol-glass='on'] .ant-message-notice-content,
+    html[data-luminol-glass='on'] .ant-notification-notice {
+        background: var(--luminol-glass-bg) !important;
+        border: 0 !important;
+        border-radius: 13px !important;
+        box-shadow: var(--luminol-glass-shadow) !important;
+        -webkit-backdrop-filter: var(--luminol-glass-filter) !important;
+        backdrop-filter: var(--luminol-glass-filter) !important;
+    }
+
     .ant-dropdown-menu-item,
     .ant-menu-item,
     .ant-menu-submenu-title,

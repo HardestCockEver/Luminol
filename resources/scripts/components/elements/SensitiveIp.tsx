@@ -230,33 +230,61 @@ const InputShell = styled.div<{ $copied: boolean }>`
     }
 `;
 
-const ToastCard = styled.div<{ $closing: boolean }>`
+const ToastCenterLayer = styled.div`
     position: fixed;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    z-index: 1150;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: calc(100vw - 32px);
-    padding: 10px 14px;
-    background: var(--luminol-elevated, #1c1c1c);
-    border: 1px solid var(--luminol-border, #2e2e2e);
-    border-radius: 9px;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
-    color: var(--luminol-text, #ededed);
-    font-size: 13px;
-    line-height: 18px;
+    inset: 0;
+    z-index: 1410;
+    display: grid;
+    place-items: center;
+    padding: 20px;
     pointer-events: none;
-    will-change: transform, opacity;
+    font-family: var(--luminol-ui-font, 'Inter Variable', Inter, system-ui, sans-serif);
+`;
+
+const toastBarShrink = keyframes`
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+`;
+
+const ToastCard = styled.div<{ $closing: boolean }>`
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: min(304px, calc(100vw - 32px));
+    padding: 13px 15px;
+    background: var(--luminol-elevated, #202020);
+    border: 1px solid var(--luminol-border-subtle, #2a2a2a);
+    border-radius: 13px;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.28);
+    color: var(--luminol-text, #f0f0f0);
+    pointer-events: none;
     animation: ${(props) =>
         props.$closing
             ? css`
-                  ${toastExit} ${TOAST_EXIT_MS}ms cubic-bezier(0.4, 0, 0.2, 1) both
+                  ${toastExit} ${TOAST_EXIT_MS}ms cubic-bezier(0.4, 0, 1, 1) both
               `
             : css`
-                  ${toastEnter} 240ms cubic-bezier(0.22, 1, 0.36, 1) both
+                  ${toastEnter} 230ms cubic-bezier(0.16, 1, 0.3, 1) both
               `};
+
+    html[data-luminol-mode='light'] & {
+        box-shadow: 0 18px 42px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-luminol-glass='on'] & {
+        background: var(--luminol-glass-bg);
+        border: 0 !important;
+        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.48));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(180%) brightness(1.06));
+        backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(180%) brightness(1.06));
+    }
 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
@@ -264,25 +292,65 @@ const ToastCard = styled.div<{ $closing: boolean }>`
 `;
 
 const ToastBadge = styled.span`
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
     flex: none;
-    border-radius: 999px;
-    background: rgba(34, 197, 94, 0.16);
-    color: #4ade80;
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+`;
+
+const ToastBody = styled.div`
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+`;
+
+const ToastTitle = styled.span`
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--luminol-text, #f0f0f0);
 `;
 
 const ToastText = styled.span`
     min-width: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--luminol-text-secondary, #b0b0b0);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 `;
 
-export const CopyToast: React.FC<{ visible: boolean; message: string }> = ({ visible, message }) => {
+const ToastCountdownTrack = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    overflow: hidden;
+`;
+
+const ToastCountdownBar = styled.div`
+    width: 100%;
+    height: 100%;
+    background: #10b981;
+    opacity: 0.85;
+    transform-origin: left center;
+    animation: ${toastBarShrink} ${TOAST_STAY_MS}ms linear forwards;
+`;
+
+export const CopyToast: React.FC<{ visible: boolean; message: string; seq?: number }> = ({
+    visible,
+    message,
+    seq = 0,
+}) => {
     const [mounted, setMounted] = useState(visible);
     const [closing, setClosing] = useState(false);
     const exitTimerRef = useRef<number | null>(null);
@@ -319,12 +387,20 @@ export const CopyToast: React.FC<{ visible: boolean; message: string }> = ({ vis
     if (!mounted || typeof document === 'undefined') return null;
 
     return createPortal(
-        <ToastCard role={'status'} aria-live={'polite'} $closing={closing}>
-            <ToastBadge aria-hidden={'true'}>
-                <LuminolIcon icon={Check} size={12} reducedMotion={'always'} />
-            </ToastBadge>
-            <ToastText>{message}</ToastText>
-        </ToastCard>,
+        <ToastCenterLayer>
+            <ToastCard role={'status'} aria-live={'polite'} $closing={closing}>
+                <ToastBadge aria-hidden={'true'}>
+                    <LuminolIcon icon={Check} size={17} reducedMotion={'always'} />
+                </ToastBadge>
+                <ToastBody>
+                    <ToastTitle>Copied</ToastTitle>
+                    <ToastText>{message}</ToastText>
+                </ToastBody>
+                <ToastCountdownTrack aria-hidden={'true'}>
+                    <ToastCountdownBar key={seq} />
+                </ToastCountdownTrack>
+            </ToastCard>
+        </ToastCenterLayer>,
         document.body
     );
 };
@@ -408,6 +484,7 @@ export const useSensitiveIpController = (value: string, copyValue?: string) => {
         revealed,
         hasToggled,
         copied,
+        copySeq,
         displayValue: revealed ? value : decoy,
         targetCopy: copyValue ?? value,
         trigger,
@@ -415,7 +492,7 @@ export const useSensitiveIpController = (value: string, copyValue?: string) => {
 };
 
 const SensitiveIp: React.FC<Props> = ({ value, copyValue, asInput = false, className }) => {
-    const { revealed, hasToggled, copied, displayValue, targetCopy, trigger } = useSensitiveIpController(
+    const { revealed, hasToggled, copied, copySeq, displayValue, targetCopy, trigger } = useSensitiveIpController(
         value,
         copyValue
     );
@@ -430,7 +507,7 @@ const SensitiveIp: React.FC<Props> = ({ value, copyValue, asInput = false, class
 
     return (
         <>
-            <CopyToast visible={copied} message={`Copied "${targetCopy}" to clipboard.`} />
+            <CopyToast visible={copied} seq={copySeq} message={`Copied "${targetCopy}" to clipboard.`} />
             {asInput ? (
                 <InputShell
                     role={'button'}

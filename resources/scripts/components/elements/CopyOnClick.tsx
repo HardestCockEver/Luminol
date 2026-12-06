@@ -48,7 +48,7 @@ const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickP
 
     return (
         <>
-            <CopyToast visible={copied} message={message} />
+            <CopyToast visible={copied} seq={copySeq} message={message} />
             {child}
         </>
     );

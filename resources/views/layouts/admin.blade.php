@@ -69,7 +69,7 @@
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.18') !!}
+            {!! Theme::css('css/luminol-admin.css?t=' . config('app.version', '0.1') . '.19') !!}
         @show
     </head>
     <body class="luminol-admin">
@@ -174,9 +174,9 @@
             <div id="lmSidebarBackdrop" class="lm-sidebar-backdrop" aria-hidden="true"></div>
 
             @php
-                $authPrefs = $authUser ? $authUser->resolvedPreferences() : ['theme' => 'dark', 'sidebarStyle' => 'default', 'quantumGlass' => false];
+                $authPrefs = $authUser ? $authUser->resolvedPreferences() : ['theme' => 'dark', 'sidebarStyle' => 'default', 'quantumGlass' => false, 'keepErrorsUntilDismissed' => true];
             @endphp
-            <aside id="lmAdminSidebar" class="lm-sidebar" aria-label="Admin navigation" data-auth-theme="{{ $authPrefs['theme'] }}" data-auth-sidebar="{{ $authPrefs['sidebarStyle'] }}" data-auth-glass="{{ !empty($authPrefs['quantumGlass']) ? 'on' : 'off' }}">
+            <aside id="lmAdminSidebar" class="lm-sidebar" aria-label="Admin navigation" data-auth-theme="{{ $authPrefs['theme'] }}" data-auth-sidebar="{{ $authPrefs['sidebarStyle'] }}" data-auth-glass="{{ !empty($authPrefs['quantumGlass']) ? 'on' : 'off' }}" data-auth-keep-errors="{{ !isset($authPrefs['keepErrorsUntilDismissed']) || $authPrefs['keepErrorsUntilDismissed'] ? '1' : '0' }}">
                 <div class="lm-sidebar-inner">
                     <div class="lm-sidebar-brandbar">
                         <a href="{{ route('admin.index') }}" class="lm-sidebar-brandlink">{{ config('app.name', 'Luminol') }}</a>
@@ -284,24 +284,16 @@
                     </header>
 
                     <section class="content">
-                        @if (count($errors) > 0)
-                            <div class="alert alert-danger">
-                                <strong>Could not save changes:</strong>
-                                <ul style="margin:6px 0 0; padding-left:18px;">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
-                        @foreach (Alert::getMessages() as $type => $messages)
-                            @foreach ($messages as $message)
-                                <div class="alert alert-{{ $type }} alert-dismissable" role="alert">
-                                    <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                                    {{ $message }}
-                                </div>
+                        <div class="lm-flash-payloads" hidden style="display:none !important;">
+                            @if (count($errors) > 0)
+                                <div data-lm-flash="error" data-lm-flash-title="Could not save changes">{{ implode(' • ', $errors->all()) }}</div>
+                            @endif
+                            @foreach (Alert::getMessages() as $type => $messages)
+                                @foreach ($messages as $message)
+                                    <div data-lm-flash="{{ $type === 'danger' ? 'error' : $type }}">{{ $message }}</div>
+                                @endforeach
                             @endforeach
-                        @endforeach
+                        </div>
 
                         @yield('content')
                     </section>
@@ -1174,8 +1166,128 @@
                         } catch (e) {}
                     });
 
+                    var toastCenterEl = document.createElement('div');
+                    toastCenterEl.id = 'lmToastCenter';
+                    toastCenterEl.className = 'lm-toast-center';
+                    document.body.appendChild(toastCenterEl);
+
+                    function resolveKeepErrorsPref() {
+                        try {
+                            var raw = window.localStorage.getItem('luminol:preferences:v1');
+                            if (raw) {
+                                var parsed = JSON.parse(raw);
+                                if (parsed && typeof parsed.keepErrorsUntilDismissed === 'boolean') {
+                                    return parsed.keepErrorsUntilDismissed;
+                                }
+                            }
+                        } catch (e) {}
+                        if (sidebar && sidebar.getAttribute('data-auth-keep-errors') === '0') {
+                            return false;
+                        }
+                        return true;
+                    }
+
+                    function getFlashSvg(type) {
+                        if (type === 'success') {
+                            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path class="lm-notif-draw" d="M20 6 9 17l-5-5"/></svg>';
+                        }
+                        if (type === 'warning') {
+                            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path class="lm-notif-draw" d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>';
+                        }
+                        if (type === 'error') {
+                            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path class="lm-notif-draw" d="M18 6 6 18"/><path class="lm-notif-draw" d="m6 6 12 12"/></svg>';
+                        }
+                        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+                    }
+
+                    function showAdminNotification(type, message, customTitle) {
+                        if (!message) return;
+                        var normType = (type === 'danger' || type === 'error') ? 'error' : (type === 'warning' ? 'warning' : (type === 'success' ? 'success' : 'info'));
+                        var isErrOrWarn = normType === 'error' || normType === 'warning';
+                        var manualOnly = isErrOrWarn && resolveKeepErrorsPref();
+                        var durationMs = isErrOrWarn ? 6000 : 3600;
+                        var title = customTitle || (normType === 'success' ? 'Success' : (normType === 'warning' ? 'Warning' : (normType === 'error' ? 'Error' : 'Notification')));
+
+                        var card = document.createElement('div');
+                        card.className = 'lm-center-notif' + (manualOnly ? '' : ' is-clickable');
+                        card.setAttribute('data-type', normType);
+                        card.setAttribute('role', isErrOrWarn ? 'alert' : 'status');
+
+                        var iconBox = document.createElement('div');
+                        iconBox.className = 'lm-center-notif-icon';
+                        iconBox.innerHTML = getFlashSvg(normType);
+
+                        var body = document.createElement('div');
+                        body.className = 'lm-center-notif-body';
+                        var titleEl = document.createElement('p');
+                        titleEl.className = 'lm-center-notif-title';
+                        titleEl.textContent = title;
+                        var descEl = document.createElement('p');
+                        descEl.className = 'lm-center-notif-desc';
+                        descEl.textContent = message;
+                        body.appendChild(titleEl);
+                        body.appendChild(descEl);
+
+                        card.appendChild(iconBox);
+                        card.appendChild(body);
+
+                        var dismissed = false;
+                        var autoTimer = null;
+                        function dismissCard() {
+                            if (dismissed) return;
+                            dismissed = true;
+                            if (autoTimer) _rawClearTimeout(autoTimer);
+                            card.classList.add('is-closing');
+                            _rawSetTimeout(function () {
+                                if (card.parentNode) card.parentNode.removeChild(card);
+                            }, 185);
+                        }
+
+                        if (manualOnly) {
+                            var closeBtn = document.createElement('button');
+                            closeBtn.type = 'button';
+                            closeBtn.className = 'lm-center-notif-close';
+                            closeBtn.setAttribute('aria-label', 'Dismiss notification');
+                            closeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+                            closeBtn.addEventListener('click', function (ev) {
+                                ev.stopPropagation();
+                                dismissCard();
+                            });
+                            card.appendChild(closeBtn);
+                        } else {
+                            var track = document.createElement('div');
+                            track.className = 'lm-center-notif-track';
+                            var bar = document.createElement('div');
+                            bar.className = 'lm-center-notif-bar';
+                            bar.style.animationDuration = durationMs + 'ms';
+                            track.appendChild(bar);
+                            card.appendChild(track);
+                            card.addEventListener('click', dismissCard);
+                            autoTimer = _rawSetTimeout(dismissCard, durationMs);
+                        }
+
+                        toastCenterEl.appendChild(card);
+                    }
+
+                    function harvestAdminFlashes(root) {
+                        var scope = root || document;
+                        var wrappers = scope.querySelectorAll('.lm-flash-payloads');
+                        wrappers.forEach(function (wrap) {
+                            wrap.querySelectorAll('[data-lm-flash]').forEach(function (el) {
+                                var t = el.getAttribute('data-lm-flash') || 'info';
+                                var ttl = el.getAttribute('data-lm-flash-title') || '';
+                                var msg = (el.textContent || '').trim();
+                                if (msg) showAdminNotification(t, msg, ttl);
+                            });
+                            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+                        });
+                    }
+
+                    harvestAdminFlashes(document);
+
                     function hydrateCurrentPage() {
                         var container = document.getElementById('lmPageContainer');
+                        harvestAdminFlashes(container);
                         $('[data-toggle="tooltip"]').tooltip();
                         _rawSetTimeout(function () {
                             upgradePageSelects(container);
@@ -1353,6 +1465,18 @@
                                 var nextAuthSb = docSidebar.getAttribute('data-auth-sidebar');
                                 var prevAuthGlass = sidebar.getAttribute('data-auth-glass');
                                 var nextAuthGlass = docSidebar.getAttribute('data-auth-glass');
+                                var prevKeepErr = sidebar.getAttribute('data-auth-keep-errors');
+                                var nextKeepErr = docSidebar.getAttribute('data-auth-keep-errors');
+
+                                if (nextKeepErr && nextKeepErr !== prevKeepErr) {
+                                    sidebar.setAttribute('data-auth-keep-errors', nextKeepErr);
+                                    try {
+                                        var rawK = window.localStorage.getItem('luminol:preferences:v1');
+                                        var kObj = rawK ? JSON.parse(rawK) : {};
+                                        kObj.keepErrorsUntilDismissed = nextKeepErr === '1';
+                                        window.localStorage.setItem('luminol:preferences:v1', JSON.stringify(kObj));
+                                    } catch (e) {}
+                                }
 
                                 if (nextAuthGlass && nextAuthGlass !== prevAuthGlass) {
                                     sidebar.setAttribute('data-auth-glass', nextAuthGlass);

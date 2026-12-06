@@ -4,6 +4,7 @@ import { StoreProvider } from 'easy-peasy';
 import { store } from '@/state';
 import { SiteSettings } from '@/state/settings';
 import ProgressBar from '@/components/elements/ProgressBar';
+import LuminolNotificationCenter from '@/components/luminol/LuminolNotificationCenter';
 import { NotFound } from '@/components/elements/ScreenBlock';
 import GlobalStylesheet from '@/assets/css/GlobalStylesheet';
 import { LuminolThemeProvider } from '@/components/luminol/LuminolTheme';
@@ -64,6 +65,7 @@ const App = () => {
             <LuminolThemeProvider>
                 <StoreProvider store={store}>
                     <ProgressBar />
+                    <LuminolNotificationCenter />
                     <div className={'mx-auto w-auto'}>
                         <Router history={history}>
                             <Switch>

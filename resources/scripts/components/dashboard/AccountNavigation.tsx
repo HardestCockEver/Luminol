@@ -275,6 +275,7 @@ const Destination = styled(NavLink)<{ $selected: boolean }>`
 `;
 
 const DockMorphFillIcon: React.FC<{ kind: NavIconKind; selected: boolean }> = ({ kind, selected }) => {
+    const maskId = `lm-dock-mask-${kind}`;
     switch (kind) {
         case 'preferences':
             return (
@@ -290,15 +291,28 @@ const DockMorphFillIcon: React.FC<{ kind: NavIconKind; selected: boolean }> = ({
                         <circle cx={'9'} cy={'17'} r={'2.3'} stroke={'currentColor'} strokeWidth={'1.75'} />
                     </svg>
                     <svg className={'icon-filled'} viewBox={'0 0 24 24'} fill={'none'}>
-                        <rect x={'2.5'} y={'3'} width={'19'} height={'18'} rx={'4.4'} fill={'#ffffff'} />
-                        <path
-                            d={'M6.2 9h5.3M16.8 9h1M6.2 15h1M12.5 15h5.3'}
-                            stroke={'var(--island-active-bg)'}
-                            strokeWidth={'2.05'}
-                            strokeLinecap={'round'}
+                        <defs>
+                            <mask id={maskId} maskUnits={'userSpaceOnUse'} x={'0'} y={'0'} width={'24'} height={'24'}>
+                                <rect width={'24'} height={'24'} fill={'#ffffff'} />
+                                <path
+                                    d={'M6.2 9h5.3M16.8 9h1M6.2 15h1M12.5 15h5.3'}
+                                    stroke={'#000000'}
+                                    strokeWidth={'2.05'}
+                                    strokeLinecap={'round'}
+                                />
+                                <circle cx={'14.2'} cy={'9'} r={'2'} fill={'#000000'} />
+                                <circle cx={'9.8'} cy={'15'} r={'2'} fill={'#000000'} />
+                            </mask>
+                        </defs>
+                        <rect
+                            x={'2.5'}
+                            y={'3'}
+                            width={'19'}
+                            height={'18'}
+                            rx={'4.4'}
+                            fill={'currentColor'}
+                            mask={`url(#${maskId})`}
                         />
-                        <circle cx={'14.2'} cy={'9'} r={'2'} fill={'var(--island-active-bg)'} />
-                        <circle cx={'9.8'} cy={'15'} r={'2'} fill={'var(--island-active-bg)'} />
                     </svg>
                 </IconStage>
             );
@@ -324,13 +338,26 @@ const DockMorphFillIcon: React.FC<{ kind: NavIconKind; selected: boolean }> = ({
                         />
                     </svg>
                     <svg className={'icon-filled'} viewBox={'0 0 24 24'} fill={'none'}>
-                        <rect x={'2.5'} y={'3'} width={'19'} height={'18'} rx={'4.4'} fill={'#ffffff'} />
-                        <path
-                            d={'m9.6 9.5-2.5 2.5 2.5 2.5M14.4 9.5l2.5 2.5-2.5 2.5'}
-                            stroke={'var(--island-active-bg)'}
-                            strokeWidth={'2.05'}
-                            strokeLinecap={'round'}
-                            strokeLinejoin={'round'}
+                        <defs>
+                            <mask id={maskId} maskUnits={'userSpaceOnUse'} x={'0'} y={'0'} width={'24'} height={'24'}>
+                                <rect width={'24'} height={'24'} fill={'#ffffff'} />
+                                <path
+                                    d={'m9.6 9.5-2.5 2.5 2.5 2.5M14.4 9.5l2.5 2.5-2.5 2.5'}
+                                    stroke={'#000000'}
+                                    strokeWidth={'2.05'}
+                                    strokeLinecap={'round'}
+                                    strokeLinejoin={'round'}
+                                />
+                            </mask>
+                        </defs>
+                        <rect
+                            x={'2.5'}
+                            y={'3'}
+                            width={'19'}
+                            height={'18'}
+                            rx={'4.4'}
+                            fill={'currentColor'}
+                            mask={`url(#${maskId})`}
                         />
                     </svg>
                 </IconStage>
@@ -349,15 +376,22 @@ const DockMorphFillIcon: React.FC<{ kind: NavIconKind; selected: boolean }> = ({
                         />
                     </svg>
                     <svg className={'icon-filled'} viewBox={'0 0 24 24'} fill={'none'}>
-                        <circle cx={'8'} cy={'15'} r={'5.1'} fill={'#ffffff'} />
-                        <circle cx={'7.5'} cy={'15.5'} r={'1.65'} fill={'var(--island-active-bg)'} />
-                        <path
-                            d={'m11.3 11.7 8.2-8.2M16 7l2.6 2.6M19 4l2.3 2.3'}
-                            stroke={'#ffffff'}
-                            strokeWidth={'2.35'}
-                            strokeLinecap={'round'}
-                            strokeLinejoin={'round'}
-                        />
+                        <defs>
+                            <mask id={maskId} maskUnits={'userSpaceOnUse'} x={'0'} y={'0'} width={'24'} height={'24'}>
+                                <rect width={'24'} height={'24'} fill={'#ffffff'} />
+                                <circle cx={'7.5'} cy={'15.5'} r={'1.7'} fill={'#000000'} />
+                            </mask>
+                        </defs>
+                        <g mask={`url(#${maskId})`}>
+                            <circle cx={'8'} cy={'15'} r={'5.1'} fill={'currentColor'} />
+                            <path
+                                d={'m11.3 11.7 8.2-8.2M16 7l2.6 2.6M19 4l2.3 2.3'}
+                                stroke={'currentColor'}
+                                strokeWidth={'2.35'}
+                                strokeLinecap={'round'}
+                                strokeLinejoin={'round'}
+                            />
+                        </g>
                     </svg>
                 </IconStage>
             );
@@ -383,13 +417,26 @@ const DockMorphFillIcon: React.FC<{ kind: NavIconKind; selected: boolean }> = ({
                         />
                     </svg>
                     <svg className={'icon-filled'} viewBox={'0 0 24 24'} fill={'none'}>
-                        <rect x={'2.5'} y={'3'} width={'19'} height={'18'} rx={'4.4'} fill={'#ffffff'} />
-                        <path
-                            d={'M6.5 12h2.5l1.7-3.5 2.6 7 1.7-3.5h2.5'}
-                            stroke={'var(--island-active-bg)'}
-                            strokeWidth={'2.05'}
-                            strokeLinecap={'round'}
-                            strokeLinejoin={'round'}
+                        <defs>
+                            <mask id={maskId} maskUnits={'userSpaceOnUse'} x={'0'} y={'0'} width={'24'} height={'24'}>
+                                <rect width={'24'} height={'24'} fill={'#ffffff'} />
+                                <path
+                                    d={'M6.5 12h2.5l1.7-3.5 2.6 7 1.7-3.5h2.5'}
+                                    stroke={'#000000'}
+                                    strokeWidth={'2.05'}
+                                    strokeLinecap={'round'}
+                                    strokeLinejoin={'round'}
+                                />
+                            </mask>
+                        </defs>
+                        <rect
+                            x={'2.5'}
+                            y={'3'}
+                            width={'19'}
+                            height={'18'}
+                            rx={'4.4'}
+                            fill={'currentColor'}
+                            mask={`url(#${maskId})`}
                         />
                     </svg>
                 </IconStage>
@@ -408,12 +455,17 @@ const DockMorphFillIcon: React.FC<{ kind: NavIconKind; selected: boolean }> = ({
                         />
                     </svg>
                     <svg className={'icon-filled'} viewBox={'0 0 24 24'} fill={'none'}>
-                        <circle cx={'12'} cy={'12'} r={'10'} fill={'#ffffff'} />
-                        <circle cx={'12'} cy={'9.4'} r={'3.15'} fill={'var(--island-active-bg)'} />
-                        <path
-                            d={'M6.35 19.65c1.18-2.45 3.18-3.8 5.65-3.8s4.47 1.35 5.65 3.8a9.96 9.96 0 0 1-11.3 0Z'}
-                            fill={'var(--island-active-bg)'}
-                        />
+                        <defs>
+                            <mask id={maskId} maskUnits={'userSpaceOnUse'} x={'0'} y={'0'} width={'24'} height={'24'}>
+                                <rect width={'24'} height={'24'} fill={'#ffffff'} />
+                                <circle cx={'12'} cy={'9.4'} r={'3.15'} fill={'#000000'} />
+                                <path
+                                    d={'M6.35 19.65c1.18-2.45 3.18-3.8 5.65-3.8s4.47 1.35 5.65 3.8a9.96 9.96 0 0 1-11.3 0Z'}
+                                    fill={'#000000'}
+                                />
+                            </mask>
+                        </defs>
+                        <circle cx={'12'} cy={'12'} r={'10'} fill={'currentColor'} mask={`url(#${maskId})`} />
                     </svg>
                 </IconStage>
             );
