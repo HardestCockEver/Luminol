@@ -16,6 +16,7 @@ const RowLabel = styled.label<{ $disabled: boolean; $checked: boolean }>`
     display: flex;
     align-items: flex-start;
     gap: 10px;
+    min-width: 0;
     padding: 10px 11px;
     border-radius: 8px;
     background: ${(props) =>
@@ -54,9 +55,10 @@ const CheckboxSlot = styled.div`
 
 const TitleLine = styled.div`
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px 8px;
     min-width: 0;
 `;
 

@@ -24,7 +24,7 @@ export default ({ subuser }: Props) => {
             <div css={tw`w-10 h-10 rounded-full bg-gray-900 border-2 border-gray-700 overflow-hidden hidden md:block`}>
                 <Avatar name={subuser.uuid} src={subuser.image} size={40} />
             </div>
-            <div css={tw`ml-4 flex-1 overflow-hidden`}>
+            <div css={tw`md:ml-4 min-w-0 flex-1 overflow-hidden`}>
                 <p css={tw`text-sm truncate`}>{subuser.email}</p>
             </div>
             <div css={tw`ml-4`}>

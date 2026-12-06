@@ -63,7 +63,22 @@ export const ModalMask = styled.div<{ $closing?: boolean; $top?: boolean }>`
     align-items: ${(props) => (props.$top ? 'flex-start' : 'center')};
     justify-content: center;
     overflow-y: auto;
-    padding: ${(props) => (props.$top ? 'clamp(28px, 7vh, 72px) 14px 24px' : '18px 14px')};
+    scrollbar-width: thin;
+    scrollbar-color: rgba(128, 128, 128, 0.32) transparent;
+    padding: ${(props) => (props.$top ? 'clamp(28px, 7vh, 72px) 14px 24px' : '18px 12px')};
+
+    &::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border: 0;
+        border-radius: 999px;
+        background: rgba(128, 128, 128, 0.32);
+        -webkit-box-shadow: none;
+        box-shadow: none;
+    }
     background: rgba(0, 0, 0, 0.78);
     pointer-events: ${(props) => (props.$closing ? 'none' : 'auto')};
     backface-visibility: hidden;
@@ -91,6 +106,10 @@ const Surface = styled.div<{ $closing: boolean; $maxWidth?: string }>`
     width: min(${(props) => props.$maxWidth || '560px'}, 100%);
     margin: auto 0;
     padding: 20px;
+
+    @media (max-width: 640px) {
+        padding: 16px;
+    }
     box-sizing: border-box;
     background: var(--luminol-elevated, #121212);
     border: 1px solid var(--luminol-border-subtle, #222222);

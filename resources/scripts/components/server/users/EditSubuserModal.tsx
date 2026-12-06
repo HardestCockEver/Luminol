@@ -24,6 +24,9 @@ type Props = {
     subuser?: Subuser;
 };
 
+const shouldAutoFocusEmail = (): boolean =>
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: fine) and (min-width: 768px)').matches);
 interface Values {
     email: string;
     permissions: string[];
@@ -175,6 +178,10 @@ const FilterInput = styled.input`
     font-size: 13px;
     transition: border-color 140ms ease, box-shadow 140ms ease;
 
+    @media (max-width: 640px) {
+        font-size: 16px;
+    }
+
     &::placeholder {
         color: var(--luminol-text-muted, #787878);
     }
@@ -220,13 +227,38 @@ const EmptyFilterState = styled.div`
 `;
 
 const PermissionsScroll = styled.div`
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-height: min(54vh, 470px);
+    display: block;
+    max-height: min(52vh, 460px);
     overflow-y: auto;
-    padding-right: 2px;
+    overscroll-behavior: contain;
+    padding-right: 4px;
     scrollbar-width: thin;
+    scrollbar-color: rgba(128, 128, 128, 0.35) transparent;
+
+    & > * + * {
+        margin-top: 10px;
+    }
+
+    &::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border: 0;
+        border-radius: 999px;
+        background: rgba(128, 128, 128, 0.35);
+        -webkit-box-shadow: none;
+        box-shadow: none;
+    }
+
+    @media (max-width: 640px) {
+        max-height: min(40dvh, 340px);
+        padding-right: 2px;
+    }
 `;
 
 const ModalFooter = styled.div`
@@ -379,7 +411,7 @@ const EditSubuserModal = ({ subuser }: Props) => {
                             label={'User Email Address'}
                             placeholder={'user@example.com'}
                             description={'Enter the email address of the user you want to invite to this server.'}
-                            autoFocus
+                            autoFocus={shouldAutoFocusEmail()}
                         />
                     )}
 
@@ -421,7 +453,7 @@ const EditSubuserModal = ({ subuser }: Props) => {
                                 type={'text'}
                                 value={filterQuery}
                                 onChange={(e) => setFilterQuery(e.currentTarget.value)}
-                                placeholder={'Filter permissions by name or description…'}
+                                placeholder={'Search permissions…'}
                                 aria-label={'Filter permissions'}
                             />
                             {filterQuery && (

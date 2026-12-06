@@ -29,6 +29,7 @@ const formatCategoryName = (raw: string): string =>
     CATEGORY_LABELS[raw.toLowerCase()] || raw.charAt(0).toUpperCase() + raw.slice(1);
 
 const SectionCard = styled.div`
+    flex: none;
     background: var(--luminol-surface, #181818);
     border: 1px solid var(--luminol-border-subtle, #262626);
     border-radius: 10px;
@@ -39,22 +40,19 @@ const SectionHeader = styled.div`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 11px 14px;
+    gap: 8px;
+    padding: 10px 12px;
     background: var(--luminol-hover, #1f1f1f);
     border-bottom: 1px solid var(--luminol-border-subtle, #262626);
 `;
 
-const HeaderLeft = styled.div`
-    min-width: 0;
-    flex: 1;
-`;
-
 const TitleGroup = styled.div`
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     min-width: 0;
+    flex: 1;
 `;
 
 const CategoryName = styled.span`
@@ -65,9 +63,9 @@ const CategoryName = styled.span`
 `;
 
 const CategorySubtitle = styled.p`
-    margin: 2px 0 0;
+    margin: 0 0 10px;
     font-size: 12px;
-    line-height: 16px;
+    line-height: 17px;
     color: var(--luminol-text-muted, #8f8f8f);
 `;
 
@@ -89,13 +87,14 @@ const SelectGroupLabel = styled.label`
     align-items: center;
     gap: 7px;
     flex: none;
-    padding: 4px 8px;
+    padding: 4px 6px;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
     color: var(--luminol-text-secondary, #a3a3a3);
     cursor: pointer;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
     transition: color 120ms ease, background-color 120ms ease;
 
     &:hover {
@@ -104,11 +103,18 @@ const SelectGroupLabel = styled.label`
     }
 `;
 
-const SectionBody = styled.div`
-    padding: 10px;
+const SectionContent = styled.div`
+    padding: 10px 12px 12px;
+`;
+
+const PermissionsGrid = styled.div`
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+    grid-template-columns: 1fr;
     gap: 8px;
+
+    @media (min-width: 560px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 `;
 
 const PermissionTitleBox: React.FC<Props> = memo(
@@ -132,15 +138,12 @@ const PermissionTitleBox: React.FC<Props> = memo(
         return (
             <SectionCard className={className}>
                 <SectionHeader>
-                    <HeaderLeft>
-                        <TitleGroup>
-                            <CategoryName>{formatCategoryName(title)}</CategoryName>
-                            <CountPill $active={selectedCount > 0}>
-                                {selectedCount} / {permissions.length}
-                            </CountPill>
-                        </TitleGroup>
-                        {description && <CategorySubtitle>{description}</CategorySubtitle>}
-                    </HeaderLeft>
+                    <TitleGroup>
+                        <CategoryName>{formatCategoryName(title)}</CategoryName>
+                        <CountPill $active={selectedCount > 0}>
+                            {selectedCount} / {permissions.length}
+                        </CountPill>
+                    </TitleGroup>
                     {isEditable && (
                         <SelectGroupLabel>
                             <span>Select all</span>
@@ -152,7 +155,10 @@ const PermissionTitleBox: React.FC<Props> = memo(
                         </SelectGroupLabel>
                     )}
                 </SectionHeader>
-                <SectionBody>{children}</SectionBody>
+                <SectionContent>
+                    {description && <CategorySubtitle>{description}</CategorySubtitle>}
+                    <PermissionsGrid>{children}</PermissionsGrid>
+                </SectionContent>
             </SectionCard>
         );
     },
