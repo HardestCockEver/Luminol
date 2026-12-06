@@ -109,17 +109,7 @@ const Backdrop = styled.div<{ $open: boolean }>`
     }
 
     html[data-luminol-glass='on'] & {
-        background: var(--luminol-glass-sidebar-bg, rgba(26, 26, 31, 0.58));
-        border-right: 0 !important;
-        border: 0 !important;
-        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
-        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
-        box-shadow: ${(props) =>
-            props.$open ? 'var(--luminol-glass-sidebar-shadow, 16px 0 44px rgba(0, 0, 0, 0.28))' : 'none'};
-
-        @media (min-width: 1024px) {
-            box-shadow: none;
-        }
+        background: rgba(0, 0, 0, 0.18);
     }
 `;
 
@@ -179,13 +169,14 @@ const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`
     }
 
     html[data-luminol-glass='on'] & {
-        background: var(--luminol-glass-sidebar-bg, rgba(26, 26, 31, 0.58));
+        contain: none;
+        background: var(--luminol-glass-sidebar-bg, rgba(20, 22, 28, 0.25));
         border-right: 0 !important;
         border: 0 !important;
-        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
-        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
+        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(195%) brightness(1.26));
+        backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(195%) brightness(1.26));
         box-shadow: ${(props) =>
-            props.$open ? 'var(--luminol-glass-sidebar-shadow, 16px 0 44px rgba(0, 0, 0, 0.28))' : 'none'};
+            props.$open ? 'var(--luminol-glass-sidebar-shadow, 16px 0 44px rgba(0, 0, 0, 0.26))' : 'none'};
 
         @media (min-width: 1024px) {
             box-shadow: none;

@@ -345,14 +345,12 @@ const GlassConfirmLayer = styled.div<{ $closing: boolean }>`
 const GlassConfirmBackdrop = styled.div<{ $ready: boolean; $closing: boolean }>`
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.42);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.16);
     opacity: ${(p) => (p.$ready && !p.$closing ? 1 : 0)};
     transition: opacity ${(p) => (p.$closing ? '170ms cubic-bezier(0.4, 0, 1, 1)' : '230ms cubic-bezier(0.16, 1, 0.3, 1)')};
 
     html[data-luminol-mode='light'] & {
-        background: rgba(15, 23, 42, 0.24);
+        background: rgba(15, 23, 42, 0.12);
     }
 `;
 
@@ -369,10 +367,10 @@ const GlassConfirmCard = styled.div<{ $ready: boolean; $closing: boolean }>`
     align-items: center;
     text-align: center;
     gap: 11px;
-    background: rgba(28, 28, 33, 0.62);
-    -webkit-backdrop-filter: blur(24px) saturate(175%);
-    backdrop-filter: blur(24px) saturate(175%);
-    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.54), 0 4px 14px rgba(0, 0, 0, 0.34);
+    background: var(--luminol-glass-bg);
+    -webkit-backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(190%) brightness(1.18));
+    backdrop-filter: var(--luminol-glass-filter, blur(14px) saturate(190%) brightness(1.18));
+    box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.48));
     color: var(--luminol-text, #f0f0f2);
     opacity: ${(p) => (p.$ready && !p.$closing ? 1 : 0)};
     transform: ${(p) =>
@@ -385,18 +383,6 @@ const GlassConfirmCard = styled.div<{ $ready: boolean; $closing: boolean }>`
         p.$closing
             ? 'opacity 170ms cubic-bezier(0.4, 0, 1, 1), transform 170ms cubic-bezier(0.4, 0, 1, 1)'
             : 'opacity 230ms cubic-bezier(0.16, 1, 0.3, 1), transform 250ms cubic-bezier(0.16, 1, 0.3, 1)'};
-
-    html[data-luminol-mode='oled'] & {
-        background: rgba(14, 14, 17, 0.64);
-        box-shadow: 0 26px 58px rgba(0, 0, 0, 0.88), 0 4px 14px rgba(0, 0, 0, 0.65);
-    }
-
-    html[data-luminol-mode='light'] & {
-        background: rgba(255, 255, 255, 0.72);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
-        backdrop-filter: blur(24px) saturate(180%);
-        box-shadow: 0 22px 48px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
-    }
 `;
 
 const GlassConfirmIconBox = styled.div`

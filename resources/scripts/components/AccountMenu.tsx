@@ -180,14 +180,6 @@ const Identity = styled.div`
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
-
-    html[data-luminol-glass='on'] & {
-        background: var(--luminol-glass-bg, rgba(28, 28, 33, 0.56));
-        border: 0 !important;
-        box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.52));
-        -webkit-backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
-        backdrop-filter: var(--luminol-glass-filter, blur(22px) saturate(170%));
-    }
 `;
 
 const AvatarFrame = styled.span`
