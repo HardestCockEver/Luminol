@@ -125,7 +125,7 @@ const Selection = styled.span<{ $index: number; $count: number }>`
     pointer-events: none;
     backface-visibility: hidden;
     will-change: transform;
-    transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 520ms cubic-bezier(0.32, 0.72, 0, 1);
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
@@ -165,7 +165,7 @@ const IconStage = styled.span<{ $selected: boolean }>`
     transform: translate3d(0, ${(props) => (props.$selected ? '-0.5px' : '0')}, 0)
         scale(${(props) => (props.$selected ? 1.04 : 1)});
     will-change: transform;
-    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 460ms cubic-bezier(0.32, 0.72, 0, 1);
 
     svg {
         position: absolute;
@@ -176,14 +176,14 @@ const IconStage = styled.span<{ $selected: boolean }>`
 
     .icon-outline {
         opacity: ${(props) => (props.$selected ? 0 : 1)};
-        transition: opacity 200ms ease;
+        transition: opacity 280ms ease;
     }
 
     .icon-filled {
         opacity: ${(props) => (props.$selected ? 1 : 0)};
         clip-path: circle(${(props) => (props.$selected ? '85%' : '0%')} at 50% 50%);
         will-change: clip-path, opacity;
-        transition: clip-path 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+        transition: clip-path 480ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -250,7 +250,7 @@ const Destination = styled(NavLink)<{ $selected: boolean }>`
         color: ${(props) => (props.$selected ? '#ffffff !important' : 'inherit')};
     }
 
-    html[data-luminol-mode='light'][data-luminol-glass='on'] & {
+    html[data-luminol-mode='light'][data-luminol-glass='on'] && {
         color: ${(props) => (props.$selected ? 'var(--luminol-text) !important' : 'var(--luminol-text-secondary)')};
 
         &:visited,

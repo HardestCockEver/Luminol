@@ -172,7 +172,7 @@ const Aside = styled.aside<{ $open: boolean; $simple: boolean }>`
         transition: none;
     }
 
-    html[data-luminol-glass='on'] & {
+    html[data-luminol-glass='on'] && {
         contain: none;
         background: var(--luminol-glass-sidebar-bg, rgba(20, 22, 28, 0.25));
         border-right: 0 !important;

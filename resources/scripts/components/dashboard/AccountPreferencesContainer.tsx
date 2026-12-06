@@ -465,7 +465,7 @@ const GlassConfirmBtn = styled.button<{ $primary?: boolean }>`
         transform: scale(0.97);
     }
 
-    html[data-luminol-mode='light'] & {
+    html[data-luminol-mode='light'] && {
         color: ${(p) => (p.$primary ? '#ffffff' : 'var(--luminol-text, #17171a)')};
     }
 `;

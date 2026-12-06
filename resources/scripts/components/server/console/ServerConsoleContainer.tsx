@@ -108,7 +108,7 @@ const StatusBadge = styled.span<{ $state: string | null }>`
             ? '#fbbf24'
             : '#f87171'};
 
-    html[data-luminol-mode='light'] & {
+    html[data-luminol-mode='light'] && {
         color: ${(p) =>
             p.$state === 'running'
                 ? '#15803d'

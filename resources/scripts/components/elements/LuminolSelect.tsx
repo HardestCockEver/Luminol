@@ -148,6 +148,7 @@ const TriggerChevron = styled.span<{ $open: boolean; $single?: boolean }>`
 `;
 
 const Popup = styled.div<{ $ready: boolean; $closing: boolean; $upward: boolean }>`
+    --select-option-hover: var(--luminol-hover, #262626);
     position: fixed;
     z-index: 1120;
     box-sizing: border-box;
@@ -184,6 +185,7 @@ const Popup = styled.div<{ $ready: boolean; $closing: boolean; $upward: boolean 
     }
 
     html[data-luminol-glass='on'] & {
+        --select-option-hover: var(--luminol-glass-hover, rgba(255, 255, 255, 0.08));
         background: var(--luminol-glass-bg);
         border: 0 !important;
         box-shadow: var(--luminol-glass-shadow, 0 24px 54px rgba(0, 0, 0, 0.48));
@@ -270,16 +272,11 @@ const OptionItem = styled.div<{ $highlighted: boolean; $disabled?: boolean }>`
             ? 'var(--luminol-text, #ffffff)'
             : 'var(--luminol-text-secondary, #d4d4d4)'};
     background: ${(props) =>
-        !props.$disabled && props.$highlighted ? 'var(--luminol-hover, #262626)' : 'transparent'};
+        !props.$disabled && props.$highlighted ? 'var(--select-option-hover, var(--luminol-hover, #262626))' : 'transparent'};
     cursor: ${(props) => (props.$disabled ? 'not-allowed' : 'pointer')};
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 100ms ease, color 100ms ease;
-
-    html[data-luminol-glass='on'] & {
-        background: ${(props) =>
-            !props.$disabled && props.$highlighted ? 'var(--luminol-glass-hover, rgba(255, 255, 255, 0.075))' : 'transparent'};
-    }
 `;
 
 const OptionLabel = styled.span`
