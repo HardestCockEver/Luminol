@@ -8,7 +8,7 @@ import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
 import Field from '@/components/elements/Field';
 import Button from '@/components/elements/Button';
-import Reaptcha from 'reaptcha';
+import CaptchaWidget, { CaptchaWidgetHandle } from '@/components/auth/CaptchaWidget';
 import useFlash from '@/plugins/useFlash';
 import { Fingerprint } from 'lucide';
 import { LuminolIcon } from '@/components/luminol/LuminolTheme';
@@ -20,17 +20,28 @@ interface Values {
 }
 
 const LoginContainer = ({ history }: RouteComponentProps) => {
-    const ref = useRef<Reaptcha>(null);
+    const ref = useRef<CaptchaWidgetHandle>(null);
     const token = useRef('');
+    const pendingSubmitRef = useRef(false);
+    const waitTimerRef = useRef<number | null>(null);
     const [showGoogleNotice, setShowGoogleNotice] = useState(false);
     const [isPasskeySubmitting, setIsPasskeySubmitting] = useState(false);
     const passkeySupported = isPasskeySupported();
 
     const { clearFlashes, clearAndAddHttpError, addError } = useFlash();
-    const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
+    const {
+        enabled: recaptchaEnabled,
+        provider = 'recaptcha',
+        siteKey,
+    } = useStoreState((state) => state.settings.data!.recaptcha);
 
     useEffect(() => {
         clearFlashes();
+        return () => {
+            if (waitTimerRef.current !== null) {
+                window.clearTimeout(waitTimerRef.current);
+            }
+        };
     }, []);
 
     const onPasskeyLogin = () => {
@@ -70,16 +81,38 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
         clearFlashes();
 
         // If there is no token in the state yet, request the token and then abort this submit request
-        // since it will be re-submitted when the recaptcha data is returned by the component.
+        // since it will be re-submitted when the captcha data is returned by the component.
         if (recaptchaEnabled && !token.current) {
+            pendingSubmitRef.current = true;
+
+            if (provider === 'turnstile') {
+                if (waitTimerRef.current !== null) {
+                    window.clearTimeout(waitTimerRef.current);
+                }
+                waitTimerRef.current = window.setTimeout(() => {
+                    waitTimerRef.current = null;
+                    if (!token.current) {
+                        setSubmitting(false);
+                        addError({ message: 'Please complete the CAPTCHA verification above to continue.' });
+                    }
+                }, 1200);
+                return;
+            }
+
             ref.current!.execute().catch((error) => {
                 console.error(error);
-
+                pendingSubmitRef.current = false;
                 setSubmitting(false);
-                clearAndAddHttpError({ error });
+                addError({ message: error instanceof Error ? error.message : 'Unable to initialize CAPTCHA check.' });
             });
 
             return;
+        }
+
+        pendingSubmitRef.current = false;
+        if (waitTimerRef.current !== null) {
+            window.clearTimeout(waitTimerRef.current);
+            waitTimerRef.current = null;
         }
 
         login({ ...values, recaptchaData: token.current })
@@ -178,6 +211,35 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                     <div className={'luminol-auth-forgot'}>
                         <Link to={'/auth/password'}>Forgot password?</Link>
                     </div>
+                    {recaptchaEnabled && provider === 'turnstile' && (
+                        <CaptchaWidget
+                            ref={ref}
+                            provider={provider}
+                            siteKey={siteKey || '_invalid_key'}
+                            onVerify={(response) => {
+                                token.current = response;
+                                if (waitTimerRef.current !== null) {
+                                    window.clearTimeout(waitTimerRef.current);
+                                    waitTimerRef.current = null;
+                                }
+                                if (pendingSubmitRef.current) {
+                                    pendingSubmitRef.current = false;
+                                    clearFlashes();
+                                    void submitForm();
+                                }
+                            }}
+                            onExpire={() => {
+                                setSubmitting(false);
+                                token.current = '';
+                            }}
+                            onError={(message) => {
+                                pendingSubmitRef.current = false;
+                                setSubmitting(false);
+                                token.current = '';
+                                if (message) addError({ message });
+                            }}
+                        />
+                    )}
                     <Button
                         type={'submit'}
                         size={'xlarge'}
@@ -186,18 +248,26 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                     >
                         Log in
                     </Button>
-                    {recaptchaEnabled && (
-                        <Reaptcha
+                    {recaptchaEnabled && provider !== 'turnstile' && (
+                        <CaptchaWidget
                             ref={ref}
-                            size={'invisible'}
-                            sitekey={siteKey || '_invalid_key'}
+                            provider={provider}
+                            siteKey={siteKey || '_invalid_key'}
                             onVerify={(response) => {
                                 token.current = response;
+                                pendingSubmitRef.current = false;
                                 void submitForm();
                             }}
                             onExpire={() => {
+                                pendingSubmitRef.current = false;
                                 setSubmitting(false);
                                 token.current = '';
+                            }}
+                            onError={(message) => {
+                                pendingSubmitRef.current = false;
+                                setSubmitting(false);
+                                token.current = '';
+                                if (message) addError({ message });
                             }}
                         />
                     )}

@@ -31,8 +31,12 @@ class AdvancedController extends Controller
     {
         $showRecaptchaWarning = false;
         if (
-            $this->config->get('recaptcha._shipped_secret_key') === $this->config->get('recaptcha.secret_key')
-            || $this->config->get('recaptcha._shipped_website_key') === $this->config->get('recaptcha.website_key')
+            $this->config->get('recaptcha.enabled')
+            && $this->config->get('recaptcha.provider', 'recaptcha') === 'recaptcha'
+            && (
+                $this->config->get('recaptcha._shipped_secret_key') === $this->config->get('recaptcha.secret_key')
+                || $this->config->get('recaptcha._shipped_website_key') === $this->config->get('recaptcha.website_key')
+            )
         ) {
             $showRecaptchaWarning = true;
         }

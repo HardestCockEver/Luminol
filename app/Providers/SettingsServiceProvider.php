@@ -20,8 +20,13 @@ class SettingsServiceProvider extends ServiceProvider
         'app:name',
         'app:locale',
         'recaptcha:enabled',
+        'recaptcha:provider',
         'recaptcha:secret_key',
         'recaptcha:website_key',
+        'recaptcha:hcaptcha:secret_key',
+        'recaptcha:hcaptcha:website_key',
+        'recaptcha:turnstile:secret_key',
+        'recaptcha:turnstile:website_key',
         'pterodactyl:guzzle:timeout',
         'pterodactyl:guzzle:connect_timeout',
         'pterodactyl:console:count',
@@ -84,22 +89,24 @@ class SettingsServiceProvider extends ServiceProvider
                 }
             }
 
-            switch (strtolower($value)) {
-                case 'true':
-                case '(true)':
-                    $value = true;
-                    break;
-                case 'false':
-                case '(false)':
-                    $value = false;
-                    break;
-                case 'empty':
-                case '(empty)':
-                    $value = '';
-                    break;
-                case 'null':
-                case '(null)':
-                    $value = null;
+            if (is_string($value)) {
+                switch (strtolower($value)) {
+                    case 'true':
+                    case '(true)':
+                        $value = true;
+                        break;
+                    case 'false':
+                    case '(false)':
+                        $value = false;
+                        break;
+                    case 'empty':
+                    case '(empty)':
+                        $value = '';
+                        break;
+                    case 'null':
+                    case '(null)':
+                        $value = null;
+                }
             }
 
             $config->set(str_replace(':', '.', $key), $value);

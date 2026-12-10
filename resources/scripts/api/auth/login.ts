@@ -19,6 +19,7 @@ export default ({ username, password, recaptchaData }: LoginData): Promise<Login
                 http.post('/auth/login', {
                     user: username,
                     password,
+                    captcha_token: recaptchaData,
                     'g-recaptcha-response': recaptchaData,
                 })
             )

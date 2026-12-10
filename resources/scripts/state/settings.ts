@@ -1,10 +1,13 @@
 import { action, Action } from 'easy-peasy';
 
+export type CaptchaProvider = 'recaptcha' | 'hcaptcha' | 'turnstile';
+
 export interface SiteSettings {
     name: string;
     locale: string;
     recaptcha: {
         enabled: boolean;
+        provider?: CaptchaProvider;
         siteKey: string;
     };
 }

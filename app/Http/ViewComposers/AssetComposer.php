@@ -19,13 +19,34 @@ class AssetComposer
      */
     public function compose(View $view): void
     {
+        $rawProvider = (string) config('recaptcha.provider', 'recaptcha');
+        $provider = in_array($rawProvider, ['recaptcha', 'hcaptcha', 'turnstile'], true) ? $rawProvider : 'recaptcha';
+
+        [$siteKey, $secretKey] = match ($provider) {
+            'hcaptcha' => [
+                (string) (config('recaptcha.hcaptcha.website_key') ?? ''),
+                (string) (config('recaptcha.hcaptcha.secret_key') ?? ''),
+            ],
+            'turnstile' => [
+                (string) (config('recaptcha.turnstile.website_key') ?? ''),
+                (string) (config('recaptcha.turnstile.secret_key') ?? ''),
+            ],
+            default => [
+                (string) (config('recaptcha.website_key') ?? ''),
+                (string) (config('recaptcha.secret_key') ?? ''),
+            ],
+        };
+
+        $enabled = (bool) config('recaptcha.enabled', false) && $siteKey !== '' && $secretKey !== '';
+
         $view->with('asset', $this->assetHashService);
         $view->with('siteConfiguration', [
-            'name' => config('app.name') ?? 'Pterodactyl',
+            'name' => config('app.name') ?? 'Luminol',
             'locale' => config('app.locale') ?? 'en',
             'recaptcha' => [
-                'enabled' => config('recaptcha.enabled', false),
-                'siteKey' => config('recaptcha.website_key') ?? '',
+                'enabled' => $enabled,
+                'provider' => $provider,
+                'siteKey' => $siteKey,
             ],
         ]);
     }

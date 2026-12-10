@@ -7,6 +7,11 @@ return [
     'enabled' => env('RECAPTCHA_ENABLED', true),
 
     /*
+     * Active CAPTCHA provider: 'recaptcha', 'hcaptcha', or 'turnstile'.
+     */
+    'provider' => env('CAPTCHA_PROVIDER', 'recaptcha'),
+
+    /*
      * API endpoint for recaptcha checks. You should not edit this.
      */
     'domain' => env('RECAPTCHA_DOMAIN', 'https://www.google.com/recaptcha/api/siteverify'),
@@ -28,4 +33,22 @@ return [
      * as public keys can't have domain verification on google's side enabled (obviously).
      */
     'verify_domain' => true,
+
+    /*
+     * hCaptcha configuration.
+     */
+    'hcaptcha' => [
+        'domain' => env('HCAPTCHA_DOMAIN', 'https://api.hcaptcha.com/siteverify'),
+        'website_key' => env('HCAPTCHA_WEBSITE_KEY', ''),
+        'secret_key' => env('HCAPTCHA_SECRET_KEY', ''),
+    ],
+
+    /*
+     * Cloudflare Turnstile configuration.
+     */
+    'turnstile' => [
+        'domain' => env('TURNSTILE_DOMAIN', 'https://challenges.cloudflare.com/turnstile/v0/siteverify'),
+        'website_key' => env('TURNSTILE_WEBSITE_KEY', ''),
+        'secret_key' => env('TURNSTILE_SECRET_KEY', ''),
+    ],
 ];

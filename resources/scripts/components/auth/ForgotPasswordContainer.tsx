@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import requestPasswordResetEmail from '@/api/auth/requestPasswordResetEmail';
 import { httpErrorToHuman } from '@/api/http';
@@ -9,7 +9,7 @@ import Field from '@/components/elements/Field';
 import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
 import Button from '@/components/elements/Button';
-import Reaptcha from 'reaptcha';
+import CaptchaWidget, { CaptchaWidgetHandle } from '@/components/auth/CaptchaWidget';
 import useFlash from '@/plugins/useFlash';
 
 interface Values {
@@ -17,25 +17,56 @@ interface Values {
 }
 
 export default () => {
-    const ref = useRef<Reaptcha>(null);
-    const [token, setToken] = useState('');
+    const ref = useRef<CaptchaWidgetHandle>(null);
+    const token = useRef('');
+    const pendingSubmitRef = useRef(false);
+    const waitTimerRef = useRef<number | null>(null);
 
     const { clearFlashes, addFlash } = useFlash();
-    const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
+    const {
+        enabled: recaptchaEnabled,
+        provider = 'recaptcha',
+        siteKey,
+    } = useStoreState((state) => state.settings.data!.recaptcha);
 
     useEffect(() => {
         clearFlashes();
+        return () => {
+            if (waitTimerRef.current !== null) {
+                window.clearTimeout(waitTimerRef.current);
+            }
+        };
     }, []);
 
     const handleSubmission = ({ email }: Values, { setSubmitting, resetForm }: FormikHelpers<Values>) => {
         clearFlashes();
 
         // If there is no token in the state yet, request the token and then abort this submit request
-        // since it will be re-submitted when the recaptcha data is returned by the component.
-        if (recaptchaEnabled && !token) {
+        // since it will be re-submitted when the captcha data is returned by the component.
+        if (recaptchaEnabled && !token.current) {
+            pendingSubmitRef.current = true;
+
+            if (provider === 'turnstile') {
+                if (waitTimerRef.current !== null) {
+                    window.clearTimeout(waitTimerRef.current);
+                }
+                waitTimerRef.current = window.setTimeout(() => {
+                    waitTimerRef.current = null;
+                    if (!token.current) {
+                        setSubmitting(false);
+                        addFlash({
+                            type: 'error',
+                            title: 'Error',
+                            message: 'Please complete the CAPTCHA verification above to continue.',
+                        });
+                    }
+                }, 1200);
+                return;
+            }
+
             ref.current!.execute().catch((error) => {
                 console.error(error);
-
+                pendingSubmitRef.current = false;
                 setSubmitting(false);
                 addFlash({ type: 'error', title: 'Error', message: httpErrorToHuman(error) });
             });
@@ -43,7 +74,13 @@ export default () => {
             return;
         }
 
-        requestPasswordResetEmail(email, token)
+        pendingSubmitRef.current = false;
+        if (waitTimerRef.current !== null) {
+            window.clearTimeout(waitTimerRef.current);
+            waitTimerRef.current = null;
+        }
+
+        requestPasswordResetEmail(email, token.current)
             .then((response) => {
                 resetForm();
                 addFlash({ type: 'success', title: 'Success', message: response });
@@ -53,7 +90,7 @@ export default () => {
                 addFlash({ type: 'error', title: 'Error', message: httpErrorToHuman(error) });
             })
             .then(() => {
-                setToken('');
+                token.current = '';
                 if (ref.current) ref.current.reset();
 
                 setSubmitting(false);
@@ -90,21 +127,58 @@ export default () => {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <Button type={'submit'} size={'xlarge'} disabled={isSubmitting} isLoading={isSubmitting}>
-                        Send verification code
-                    </Button>
-                    {recaptchaEnabled && (
-                        <Reaptcha
+                    {recaptchaEnabled && provider === 'turnstile' && (
+                        <CaptchaWidget
                             ref={ref}
-                            size={'invisible'}
-                            sitekey={siteKey || '_invalid_key'}
+                            provider={provider}
+                            siteKey={siteKey || '_invalid_key'}
                             onVerify={(response) => {
-                                setToken(response);
-                                submitForm();
+                                token.current = response;
+                                if (waitTimerRef.current !== null) {
+                                    window.clearTimeout(waitTimerRef.current);
+                                    waitTimerRef.current = null;
+                                }
+                                if (pendingSubmitRef.current) {
+                                    pendingSubmitRef.current = false;
+                                    clearFlashes();
+                                    void submitForm();
+                                }
                             }}
                             onExpire={() => {
                                 setSubmitting(false);
-                                setToken('');
+                                token.current = '';
+                            }}
+                            onError={(message) => {
+                                pendingSubmitRef.current = false;
+                                setSubmitting(false);
+                                token.current = '';
+                                if (message) addFlash({ type: 'error', title: 'Error', message });
+                            }}
+                        />
+                    )}
+                    <Button type={'submit'} size={'xlarge'} disabled={isSubmitting} isLoading={isSubmitting}>
+                        Send verification code
+                    </Button>
+                    {recaptchaEnabled && provider !== 'turnstile' && (
+                        <CaptchaWidget
+                            ref={ref}
+                            provider={provider}
+                            siteKey={siteKey || '_invalid_key'}
+                            onVerify={(response) => {
+                                token.current = response;
+                                pendingSubmitRef.current = false;
+                                void submitForm();
+                            }}
+                            onExpire={() => {
+                                pendingSubmitRef.current = false;
+                                setSubmitting(false);
+                                token.current = '';
+                            }}
+                            onError={(message) => {
+                                pendingSubmitRef.current = false;
+                                setSubmitting(false);
+                                token.current = '';
+                                if (message) addFlash({ type: 'error', title: 'Error', message });
                             }}
                         />
                     )}
